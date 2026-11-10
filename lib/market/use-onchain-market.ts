@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useMemo } from "react";
 import {
   parseEventLogs,
@@ -57,14 +57,14 @@ function decodeDataUri(uri: string) {
 }
 
 async function loadMetadata(uri: string): Promise<Metadata> {
-  if (!uri) return {};
-  try {
-    if (uri.startsWith("data:")) return JSON.parse(decodeDataUri(uri));
-    const res = await fetch(resolveUri(uri));
-    return res.ok ? await res.json() : {};
-  } catch {
-    return {};
-  }
+  if (uri.startsWith("data:")) return JSON.parse(decodeDataUri(uri));
+  const res = await fetch(resolveUri(uri));
+  if (!res.ok) throw new Error(`Metadata request failed with ${res.status}`);
+  return res.json();
+}
+
+function combineMetadata(results: UseQueryResult<Metadata>[]) {
+  return results.map((r) => ({ data: r.data, pending: r.isPending && r.fetchStatus !== "idle" }));
 }
 
 const blockTimes = new Map<bigint, number>();
@@ -182,16 +182,16 @@ export function useOnchainMarket(): Market {
     [ids, tokens.data],
   );
 
-  const metadata = useQuery({
-    queryKey: ["pixel-market", "metadata", chainId, uris],
-    queryFn: async () => {
-      const entries = await Promise.all(
-        [...new Set(uris)].map(async (u) => [u, await loadMetadata(u)] as const),
-      );
-      return new Map(entries);
-    },
-    enabled: uris.some(Boolean),
-    staleTime: Infinity,
+  const metadata = useQueries({
+    queries: uris.map((uri) => ({
+      queryKey: ["pixel-market", "metadata", uri],
+      queryFn: () => loadMetadata(uri),
+      enabled: !!uri,
+      staleTime: Infinity,
+      retry: 4,
+      retryDelay: (n: number) => 1000 * 2 ** n,
+    })),
+    combine: combineMetadata,
   });
 
   const history = useQuery({
@@ -211,7 +211,7 @@ export function useOnchainMarket(): Market {
       const owner = tokens.data?.[i * 3];
       const price = tokens.data?.[i * 3 + 1];
       if (owner?.status !== "success") return;
-      const meta = metadata.data?.get(uris[i]) ?? {};
+      const meta = metadata[i]?.data ?? {};
       const category = meta.attributes?.find(
         (a) => a.trait_type?.toLowerCase() === "category",
       )?.value;
@@ -222,13 +222,14 @@ export function useOnchainMarket(): Market {
         description: meta.description ?? "",
         category: typeof category === "string" ? category : "",
         image: meta.image ? resolveUri(meta.image) : undefined,
+        loading: !!metadata[i]?.pending,
         owner: owner.result as Address,
         creator: creators.get(id),
         price: wei > 0n ? wei : null,
       });
     });
     return out;
-  }, [ids, tokens.data, metadata.data, uris, history.data]);
+  }, [ids, tokens.data, metadata, history.data]);
 
   async function send(write: () => Promise<`0x${string}`>) {
     if (!account) throw new Error("Connect your wallet first.");

@@ -174,13 +174,13 @@ export function MintView() {
           </div>
         </div>
 
-        <aside className="order-first flex flex-col gap-2 md:gap-3 lg:order-none">
+        <aside className="order-first flex w-full flex-col gap-2 md:max-w-[400px] md:gap-3 lg:order-none lg:max-w-none">
           <span className="text-xs font-semibold tracking-[.06em] text-muted uppercase">
             {minted ? "You minted" : "Next mint"}
           </span>
           <article
             className={`flex rounded-2xl border border-line bg-white md:flex-col md:gap-3 md:p-3 ${
-              minted ? "flex-col gap-2.5 p-2.5" : "flex-row items-center gap-3.5 p-2.5"
+              minted ? "flex-col gap-2.5 p-2.5" : "flex-row items-center gap-3.5 p-2.5 md:items-stretch"
             }`}
           >
             {minted ? (
@@ -211,7 +211,7 @@ export function MintView() {
               </>
             ) : (
               <>
-                <div className="flex size-28 flex-none items-center justify-center rounded-[10px] bg-ink md:aspect-square md:size-auto">
+                <div className="flex size-28 flex-none items-center justify-center rounded-[10px] bg-ink md:aspect-square md:size-auto md:w-full">
                   <span className="font-display text-[56px] font-bold text-paper md:text-8xl">
                     {lastMintedId !== null ? "…" : "?"}
                   </span>

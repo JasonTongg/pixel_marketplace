@@ -6,6 +6,7 @@ export type Nft = {
   description: string;
   category: string;
   image?: string;
+  loading?: boolean;
   owner: Address;
   creator?: Address;
   price: bigint | null;
