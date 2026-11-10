@@ -1,7 +1,29 @@
 import type { NextConfig } from "next";
 
+const X402_OPTIONAL = [
+  "@x402/core/client",
+  "@x402/core/schemas",
+  "@x402/core/server",
+  "@x402/evm",
+  "@x402/evm/auth-capture/client",
+  "@x402/evm/batch-settlement/client",
+  "@x402/evm/exact/client",
+  "@x402/evm/exact/server",
+  "@x402/evm/exact/v1/client",
+  "@x402/evm/upto/client",
+  "@x402/evm/upto/server",
+  "@x402/express",
+  "@x402/extensions/bazaar",
+  "@x402/extensions/builder-code",
+  "@x402/fetch",
+  "@x402/svm/exact/client",
+  "@x402/svm/exact/server",
+  "@x402/svm/exact/v1/client",
+  "@x402/svm/upto/client",
+  "@x402/svm/upto/server",
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
@@ -14,6 +36,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+    resolveAlias: Object.fromEntries(
+      X402_OPTIONAL.map((m) => [m, "./lib/empty-module.cjs"]),
+    ),
   },
 };
 
