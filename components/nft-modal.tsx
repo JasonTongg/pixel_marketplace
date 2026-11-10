@@ -34,7 +34,7 @@ function Dialog({ nft, onClose }: { nft: Nft; onClose: () => void }) {
   const { me, history } = market;
   const { openConnectModal } = useConnectModal();
   const now = useNow();
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [listPrice, setListPrice] = useState("");
   const [notice, setNotice] = useState<NoticeState>(null);
   const [pending, setPending] = useState(false);
@@ -44,7 +44,7 @@ function Dialog({ nft, onClose }: { nft: Nft; onClose: () => void }) {
   const events = history.filter((h) => h.tokenId === nft.id);
 
   useEffect(() => {
-    closeRef.current?.focus();
+    dialogRef.current?.focus();
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -93,11 +93,13 @@ function Dialog({ nft, onClose }: { nft: Nft; onClose: () => void }) {
       onClick={(e) => e.target === e.currentTarget && !pending && onClose()}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="nft-dialog-title"
         onKeyDown={(e) => e.key === "Escape" && !pending && onClose()}
-        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-[22px] bg-white px-4 pt-2.5 pb-7 md:max-w-[920px] md:rounded-[20px] md:p-6"
+        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-[22px] outline-none bg-white px-4 pt-2.5 pb-7 md:max-w-[920px] md:rounded-[20px] md:p-6"
       >
         <div className="mb-3.5 flex items-center justify-between md:hidden">
           <span aria-hidden="true" className="ml-[calc(50%-20px)] h-1 w-10 rounded-sm bg-chip" />
@@ -112,7 +114,6 @@ function Dialog({ nft, onClose }: { nft: Nft; onClose: () => void }) {
           </button>
         </div>
         <button
-          ref={closeRef}
           type="button"
           onClick={onClose}
           disabled={pending}

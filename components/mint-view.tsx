@@ -69,16 +69,19 @@ export function MintView() {
   }
 
   return (
-    <main className="mx-auto flex max-w-[1200px] flex-col gap-8 px-6 pt-10 pb-16">
-      <div className="flex max-w-[720px] flex-col gap-3">
-        <Link href="/" className="-ml-1.5 flex h-11 items-center gap-1.5 self-start text-[15px] font-semibold text-ink">
+    <main className="mx-auto flex max-w-[1200px] flex-col gap-[18px] px-4 pt-5 pb-6 md:gap-8 md:px-6 md:pt-10 md:pb-16">
+      <div className="flex max-w-[720px] flex-col gap-2 md:gap-3">
+        <Link
+          href="/"
+          className="-ml-1.5 hidden h-11 items-center gap-1.5 self-start text-[15px] font-semibold text-ink md:flex"
+        >
           <ChevronLeft width={18} height={18} />
           Back to marketplace
         </Link>
-        <h1 className="font-display text-[34px] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[44px]">
+        <h1 className="font-display text-[30px] leading-[1.1] font-bold tracking-[-0.02em] md:text-[44px]">
           Mint a new NFT
         </h1>
-        <p className="text-[17px] leading-[1.55] text-body">
+        <p className="text-[15px] leading-normal text-body md:text-[17px] md:leading-[1.55]">
           Your NFT is minted from the Pixel Market Collection contract <ContractAddress /> straight into your
           connected wallet. Tokens are minted in order, so you get the next number in the collection.
         </p>
@@ -96,9 +99,9 @@ export function MintView() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
-        <div className="flex flex-col gap-[22px] rounded-[20px] border border-line bg-white p-7">
-          <div className="flex flex-col gap-3.5">
+      <div className="grid grid-cols-1 items-start gap-[18px] md:gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+        <div className="flex flex-col gap-[18px] md:gap-[22px] md:rounded-[20px] md:border md:border-line md:bg-white md:p-7">
+          <div className="hidden flex-col gap-3.5 md:flex">
             <h2 className="text-[15px] font-semibold">How minting works</h2>
             <ol className="flex flex-col gap-2.5 text-[15px] leading-normal text-subtle">
               {STEPS.map((s, i) => (
@@ -112,7 +115,7 @@ export function MintView() {
             </ol>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-[14px] bg-paper p-4">
+          <div className="flex flex-col gap-2.5 rounded-[14px] border border-line bg-white p-3.5 md:gap-3 md:border-0 md:bg-paper md:p-4">
             <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
               <input
                 type="checkbox"
@@ -142,12 +145,12 @@ export function MintView() {
 
           <Notice notice={notice} />
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap">
             <button
               type="button"
               onClick={mint}
               disabled={pending || soldOut}
-              className="h-[52px] cursor-pointer rounded-xl bg-accent px-7 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="h-[52px] w-full cursor-pointer rounded-xl bg-accent px-7 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 md:w-auto"
             >
               {pending
                 ? "Confirm in your wallet…"
@@ -163,7 +166,7 @@ export function MintView() {
               <button
                 type="button"
                 onClick={seeMine}
-                className="h-[52px] cursor-pointer rounded-xl border border-line-strong bg-white px-6 text-base font-semibold text-ink"
+                className="h-12 w-full cursor-pointer rounded-xl border border-line-strong bg-white px-6 text-[15px] font-semibold text-ink md:h-[52px] md:w-auto md:text-base"
               >
                 View in My NFTs
               </button>
@@ -171,11 +174,15 @@ export function MintView() {
           </div>
         </div>
 
-        <aside className="flex flex-col gap-3">
+        <aside className="order-first flex flex-col gap-2 md:gap-3 lg:order-none">
           <span className="text-xs font-semibold tracking-[.06em] text-muted uppercase">
             {minted ? "You minted" : "Next mint"}
           </span>
-          <article className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-3">
+          <article
+            className={`flex rounded-2xl border border-line bg-white md:flex-col md:gap-3 md:p-3 ${
+              minted ? "flex-col gap-2.5 p-2.5" : "flex-row items-center gap-3.5 p-2.5"
+            }`}
+          >
             {minted ? (
               <>
                 <div className="relative overflow-hidden rounded-[10px]">
@@ -204,12 +211,12 @@ export function MintView() {
               </>
             ) : (
               <>
-                <div className="flex aspect-square items-center justify-center rounded-[10px] bg-ink">
-                  <span className="font-display text-8xl font-bold text-paper">
+                <div className="flex size-28 flex-none items-center justify-center rounded-[10px] bg-ink md:aspect-square md:size-auto">
+                  <span className="font-display text-[56px] font-bold text-paper md:text-8xl">
                     {lastMintedId !== null ? "…" : "?"}
                   </span>
                 </div>
-                <div className="flex flex-col gap-0.5 px-1 pb-1">
+                <div className="flex flex-col gap-1 md:gap-0.5 md:px-1 md:pb-1">
                   <div className="font-display text-[17px] font-bold">
                     Token #{String(lastMintedId ?? nextTokenId)}
                   </div>
