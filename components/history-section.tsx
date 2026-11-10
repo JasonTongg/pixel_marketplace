@@ -18,6 +18,17 @@ export const badgeClass: Record<EventType, string> = {
   Transfer: "bg-[#F0F0EC] text-subtle",
 };
 
+export function pageItems(current: number, count: number): (number | "gap")[] {
+  if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1);
+  const pages = [...new Set([1, 2, 3, current, count - 2, count - 1, count])].sort((a, b) => a - b);
+  const items: (number | "gap")[] = [];
+  pages.forEach((n, i) => {
+    if (i > 0 && n - pages[i - 1] > 1) items.push("gap");
+    items.push(n);
+  });
+  return items;
+}
+
 const pageBtn =
   "flex h-11 min-w-11 items-center justify-center rounded-[10px] px-3 text-sm font-semibold";
 
@@ -155,7 +166,12 @@ export function HistorySection() {
             >
               <ChevronLeft />
             </button>
-            {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+            {pageItems(current, pageCount).map((n, i) =>
+              n === "gap" ? (
+                <span key={`gap-${i}`} aria-hidden="true" className={`${pageBtn} text-muted`}>
+                  …
+                </span>
+              ) : (
               <button
                 key={n}
                 type="button"
@@ -168,7 +184,8 @@ export function HistorySection() {
               >
                 {n}
               </button>
-            ))}
+              ),
+            )}
             <button
               type="button"
               onClick={() => go(current + 1)}
