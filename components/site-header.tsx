@@ -22,7 +22,7 @@ function SearchField({ className = "" }: { className?: string }) {
           setQuery(e.target.value);
           if (pathname !== "/") router.push("/#market");
         }}
-        placeholder="Search NFTs or creators"
+        placeholder="Search name, category or #ID"
         className="w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted"
       />
     </label>
