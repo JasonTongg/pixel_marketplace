@@ -29,7 +29,7 @@ contract Seed is Script {
 
         for (uint256 i; i < WALLETS; i++) {
             uint256 id = tokenOf(users[(i + 1) % WALLETS], true);
-            uint256 paid = market.priceOf(id);
+            uint256 paid = market.harga(id);
             buy(i, id);
             list(i, id, paid + STEP);
         }
@@ -63,7 +63,7 @@ contract Seed is Script {
             keys[i] = readKey(string.concat("SEED_PRIVATE_KEY", vm.toString(i + 1)));
             users[i] = vm.addr(keys[i]);
             console.log("seed wallet", i + 1, users[i], users[i].balance);
-            require(users[i].balance >= needed, "seed wallet needs at least 0.037 ETH");
+            require(users[i].balance >= needed, "seed wallet does not have enough ETH");
         }
     }
 
@@ -75,13 +75,15 @@ contract Seed is Script {
     function mint(uint256 i, uint256 listPrice) internal {
         uint256 fee = market.MINT_PRICE();
         vm.startBroadcast(keys[i]);
-        minted.push(market.mint{value: fee}(listPrice));
+        uint256 id = market.mint{value: fee}();
         vm.stopBroadcast();
+        minted.push(id);
         txs++;
+        if (listPrice > 0) list(i, id, listPrice);
     }
 
     function buy(uint256 i, uint256 id) internal {
-        uint256 price = market.priceOf(id);
+        uint256 price = market.harga(id);
         vm.startBroadcast(keys[i]);
         market.buy{value: price}(id);
         vm.stopBroadcast();
@@ -112,7 +114,7 @@ contract Seed is Script {
     function tokenOf(address owner, bool listed) internal view returns (uint256) {
         for (uint256 j; j < minted.length; j++) {
             uint256 id = minted[j];
-            if (market.ownerOf(id) == owner && (market.priceOf(id) > 0) == listed) return id;
+            if (market.ownerOf(id) == owner && (market.harga(id) > 0) == listed) return id;
         }
         return NONE;
     }

@@ -1,69 +1,49 @@
 # Pixel Market
 
-NFT marketplace for a single ERC-721 collection: browse, buy, list, and mint.
-Built with Next.js 16, wagmi v2, viem, and RainbowKit.
+NFT marketplace on Sepolia: one ERC-721 contract that is both the collection and the market.
+Built with Next.js 16 (JavaScript), RainbowKit, Wagmi v2, Viem and TanStack Query.
 
 ## Run it
 
 ```bash
 git submodule update --init --recursive   # Solidity libraries for foundry/
 npm install
-cp .env.example .env.local   # optional; without a contract address it runs in demo mode
+cp .env.example .env.local                # fill NEXT_PUBLIC_PROJECT_ID (Reown / WalletConnect)
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000 and connect MetaMask on Sepolia.
 
-### Against a local chain
+## Frontend layout
 
-```bash
-anvil
-cd foundry && forge script script/Deploy.s.sol --rpc-url localhost --broadcast \
-  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
-```
+| File | What it does |
+| --- | --- |
+| `src/abi.js` | `PIXEL_MARKET_ADDRESS`, `PIXEL_MARKET_DEPLOY_BLOCK`, and `pixelMarketAbi` copied from `foundry/out/PixelMarket.sol/PixelMarket.json` |
+| `src/wagmi.js` | `getDefaultConfig({ appName, projectId, chains: [sepolia], transports, ssr: true })` |
+| `src/app/providers.jsx` | `WagmiProvider` → `QueryClientProvider` → `RainbowKitProvider` |
+| `src/lib/pixel-market.js` | **All contract integration**: `usePixelMarket()` reads with `useReadContract` / `useReadContracts`, loads history with `getContractEvents`, and writes with `useWriteContract` + `waitForTransactionReceipt` + `refetch` |
+| `src/components/` | UI. Components only use what `usePixelMarket()` returns: `items`, `history`, `nextTokenId`, `maxSupply`, `mintPrice`, `mint`, `buy`, `list`, `cancel` |
+| `src/app/` | Pages: `/` (marketplace), `/mint`, `/history` |
 
-Put the printed `NEXT_PUBLIC_*` lines plus `NEXT_PUBLIC_RPC_URL=http://127.0.0.1:8545`
-in `.env.local`, then run `npm run dev`. See [foundry/README.md](foundry/README.md)
-for sample data and testnet deploys.
+After redeploying the contract, update `src/abi.js` (address, deploy block, and the ABI if it changed).
 
-**Demo mode:** when `NEXT_PUBLIC_PIXEL_MARKET_ADDRESS` is empty, the app uses
-in-memory sample data. Wallet connection is real, but buys, listings and mints
-are only simulated in the browser. A yellow banner shows while demo mode is on.
+## Contract
 
-## Contract interface
-
-The contract is [foundry/src/PixelMarket.sol](foundry/src/PixelMarket.sol): one
-contract that is both the ERC-721 and the marketplace, so listing needs no
-separate approval. The frontend's copy of the ABI is in [lib/contract.ts](lib/contract.ts);
-keep it in sync when the contract changes (`forge inspect PixelMarket abi`).
+[foundry/src/PixelMarket.sol](foundry/src/PixelMarket.sol), see [foundry/README.md](foundry/README.md).
 
 | Function | Notes |
 | --- | --- |
-| `totalSupply()` / `maxSupply()` | Tokens are numbered `0..totalSupply-1`; `maxSupply` = number of artworks on IPFS |
-| `ownerOf(id)`, `tokenURI(id)` | Standard ERC-721; `tokenURI(id)` = `ipfs://<metadataCid>/<id>.json` |
-| `priceOf(id) → uint256` | Sale price in wei; `0` = not listed |
-| `mint(uint256 listPrice) → uint256` | Mints the next token id in order (0, 1, 2, …); `listPrice > 0` lists it in the same tx; reverts `SoldOut` after `maxSupply` |
-| `list(id, price)` / `cancelListing(id)` | Owner only |
-| `buy(id)` payable | `msg.value` = price; transfers the token and pays the seller |
+| `totalSupply`, `maxSupply`, `MINT_PRICE` | Tokens are numbered `0..totalSupply-1`; 100 artworks; mint costs 0.0001 ETH |
+| `harga(id)` | Sale price in wei; `0` = not for sale |
+| `ownerOf(id)`, `tokenURI(id)` | ERC-721; `tokenURI(id)` = `ipfs://<metadataCid>/<id>.json` |
+| `mint()` payable | Mints the next id in order; the fee goes to the treasury (deployer) |
+| `list(id, h)`, `cancelListing(id)` | Owner only |
+| `buy(id)` payable | `msg.value` must equal `harga(id)`; the seller is paid in the same transaction |
 
-Events: `Transfer`, `Listed(id, seller, price)`, `ListingCancelled(id, seller)`,
-`Sold(id, seller, buyer, price)`. The History table is built from these logs.
-Custom errors are in the frontend ABI too, so reverts show a plain-language message.
+Events: `Minted(ke, id)`, `Listed(id, harga)`, `Cancelled(id)`, `Sold(id, dari, ke, harga)`. The History page is built from these.
 
-The artwork and metadata live on IPFS. The contract's `BASE_URI` is set in
-`foundry/.env`. The UI reads `name`, `description`, `image` and the `Category`
-attribute, and resolves `ipfs://` through `NEXT_PUBLIC_IPFS_GATEWAY`.
-
-## Layout
-
-- `app/`: routes `/` (marketplace and history) and `/mint`; `providers.tsx` sets up wagmi, React Query and RainbowKit
-- `components/`: UI, plus `market-context.tsx` (shared state)
-- `lib/market/`: `use-onchain-market.ts` (contract reads/writes and logs), `use-demo-market.ts` (demo data)
-- `lib/wagmi.ts`: chain selection from `NEXT_PUBLIC_CHAIN_ID`
-- `foundry/`: the smart contract, its tests, and deploy scripts
-
-## Note on `next.config.ts`
+## Note on `next.config.mjs`
 
 RainbowKit's Base Account connector pulls in `@coinbase/cdp-sdk`, which imports
 optional `@x402/*` payment packages. These are aliased to an empty module
-(`lib/empty-module.cjs`) so the build doesn't fail on them.
+(`src/lib/empty-module.cjs`) so the build doesn't fail on them.

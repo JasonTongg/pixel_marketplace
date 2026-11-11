@@ -1,11 +1,11 @@
 # Pixel Market contract
 
-`src/PixelMarket.sol`: an ERC-721 with a built-in marketplace.
+`src/PixelMarket.sol`: an ERC-721 with a built-in marketplace (slide 75, 4/5).
 
-- `mint(listPrice)` mints the next token in order: #0, #1, … up to `MAX_SUPPLY - 1`, then reverts with `SoldOut`. A non-zero `listPrice` lists the token right away.
-- `list(id, price)` and `cancelListing(id)` are owner only. `priceOf(id)` is `0` when the token isn't listed.
-- `buy(id)` takes exactly the listed price and pays the seller.
-- Any transfer clears the token's listing.
+- `mint()` (payable, `MINT_PRICE` = 0.0001 ETH) mints the next id in order: #0, #1, … up to `MAX_SUPPLY - 1`, then reverts with `SoldOut`. The fee goes to `treasury` (the deployer). Emits `Minted(ke, id)`.
+- `list(id, h)` sets `harga[id]` (emits `Listed(id, harga)`); `cancelListing(id)` sets it back to 0 (emits `Cancelled(id)`). Owner only. `harga(id)` is `0` when the token isn't for sale.
+- `buy(id)` checks `msg.value`, sets the price to 0, transfers the NFT, then sends the ETH to the seller (checks-effects-interactions). Emits `Sold(id, dari, ke, harga)`.
+- Any other transfer also resets `harga[id]` to 0 (`_update` override).
 - `tokenURI(id)` returns `BASE_URI + id + ".json"`, so token #7 uses `7.json`.
 
 ## Config (`.env`)
@@ -26,7 +26,7 @@ PRIVATE_KEY=0x<deployer key>
 forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --skip-simulation
 ```
 
-`--skip-simulation` makes forge use the node's gas estimates. Sepolia's gas rules charge much more for storage than forge's local simulator, so forge's own estimate runs out of gas. The script prints the `NEXT_PUBLIC_*` values for the frontend's `.env.local`. Put the address in `PIXEL_MARKET` too.
+`--skip-simulation` makes forge use the node's gas estimates. Sepolia's gas rules charge much more for storage than forge's local simulator, so forge's own estimate runs out of gas. The script prints `PIXEL_MARKET_ADDRESS` and `PIXEL_MARKET_DEPLOY_BLOCK`. Copy them into `src/abi.js` in the frontend (with the `abi` array from `out/PixelMarket.sol/PixelMarket.json`), and put the address in `PIXEL_MARKET` here for the seed script.
 
 ## Seed test activity
 
@@ -46,7 +46,7 @@ Then:
 forge script script/Seed.s.sol --rpc-url sepolia --broadcast --slow --gas-estimate-multiplier 1500
 ```
 
-Each wallet needs at least 0.037 ETH: 3 mints × 0.01 ETH, plus 0.007 ETH for buys and gas. The script checks this before sending anything. The 5 wallets mint 15 NFTs, list them at 0.0001 to 0.002 ETH, buy from each other, relist, cancel, re-price and transfer: 41 transactions in total. Mint fees go to the treasury (the deployer). Each run mints 15 more NFTs from the 100-token supply.
+Each wallet needs about 0.0073 ETH: 3 mints × 0.0001 ETH, plus 0.007 ETH for buys and gas. The script checks this before sending anything. The 5 wallets mint 15 NFTs, list 10 of them (a separate `list` transaction after `mint`) at 0.0001 to 0.002 ETH, buy from each other, relist, cancel, re-price and transfer: about 51 transactions in total. Mint fees go to the treasury (the deployer). Each run mints 15 more NFTs from the 100-token supply.
 
 `--slow` makes each transaction wait for the previous one, since wallets buy what others just listed. `--gas-estimate-multiplier 1500` is needed because Sepolia charges several times more gas than forge's local simulation estimates.
 
