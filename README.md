@@ -3,6 +3,10 @@
 NFT marketplace on Sepolia: one ERC-721 contract that is both the collection and the market.
 Built with Next.js 16 (JavaScript), RainbowKit, Wagmi v2, Viem and TanStack Query.
 
+> **Branch `belum-setup`: versi BELUM DISETUP.** Tampilannya sudah lengkap, tetapi Viem, Wagmi, RainbowKit, ABI,
+> dan semua interaksi dengan smart contract belum ada. Ikuti [LIVE_CODING.md](LIVE_CODING.md) langkah demi langkah;
+> hasil akhirnya sama dengan branch `main`. Bagian di bawah ini menjelaskan hasil akhir tersebut.
+
 ## Run it
 
 ```bash

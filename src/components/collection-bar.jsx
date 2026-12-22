@@ -1,23 +1,11 @@
 "use client";
 
-import { sepolia } from "wagmi/chains";
-import { PIXEL_MARKET_ADDRESS } from "@/abi";
-import { shortAddress } from "@/lib/format";
 import { DocIcon } from "./icons";
 import { useMarket } from "./market-context";
 
+// BELUM DISETUP: alamat kontrak baru ada setelah src/abi.js dibuat di langkah 4.
 export function ContractAddress() {
-  return (
-    <a
-      href={`${sepolia.blockExplorers.default.url}/address/${PIXEL_MARKET_ADDRESS}`}
-      target="_blank"
-      rel="noreferrer"
-      title={PIXEL_MARKET_ADDRESS}
-      className="font-mono text-ink underline decoration-line-strong underline-offset-2 hover:text-accent"
-    >
-      {shortAddress(PIXEL_MARKET_ADDRESS)}
-    </a>
-  );
+  return <span className="font-mono text-muted">not set</span>;
 }
 
 export function CollectionBar() {
@@ -32,7 +20,7 @@ export function CollectionBar() {
         Contract <ContractAddress />
       </span>
       <span className="text-muted">
-        Network <span className="font-semibold text-ink">{sepolia.name}</span>
+        Network <span className="font-semibold text-ink">Sepolia</span>
       </span>
       <span className="text-muted">
         Standard <span className="font-semibold text-ink">ERC-721</span>

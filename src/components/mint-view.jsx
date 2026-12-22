@@ -1,6 +1,5 @@
 "use client";
 
-import { useConnectModal } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -23,7 +22,7 @@ export function MintView() {
   const priceLabel = mintPrice !== null ? ` · ${formatPrice(mintPrice)} ETH` : "";
   const left = maxSupply !== null ? maxSupply - nextTokenId : null;
   const soldOut = left !== null && left <= 0n;
-  const { openConnectModal } = useConnectModal();
+  const openConnectModal = undefined; // BELUM DISETUP: langkah 3 mengganti baris ini dengan useConnectModal()
   const router = useRouter();
   const [listAfter, setListAfter] = useState(false);
   const [price, setPrice] = useState("");

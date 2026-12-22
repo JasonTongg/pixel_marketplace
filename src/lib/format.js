@@ -1,13 +1,3 @@
-import { REVERT_MESSAGES } from "@/lib/pixel-market";
-import {
-  BaseError,
-  ContractFunctionRevertedError,
-  formatEther,
-  parseEther,
-  UserRejectedRequestError,
-  zeroAddress,
-} from "viem";
-
 export function shortAddress(a) {
   return a.slice(0, 6) + "…" + a.slice(-4);
 }
@@ -17,25 +7,19 @@ export function sameAddress(a, b) {
 }
 
 export function displayAddress(a, me) {
-  if (!a || a === zeroAddress) return "—";
+  if (!a) return "—";
   if (sameAddress(a, me)) return "You";
   return shortAddress(a);
 }
 
+// BELUM DISETUP: masih versi sementara. Langkah 2 (Viem) menggantinya dengan formatEther.
 export function formatPrice(wei) {
-  return Number(formatEther(wei)).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
+  return String(wei);
 }
 
-export function parsePrice(input) {
-  try {
-    const wei = parseEther(input.trim());
-    return wei > 0n ? wei : null;
-  } catch {
-    return null;
-  }
+// BELUM DISETUP: masih versi sementara. Langkah 2 (Viem) menggantinya dengan parseEther.
+export function parsePrice() {
+  return null;
 }
 
 export function timeAgo(ts, now) {
@@ -58,16 +42,8 @@ export function timeAgo(ts, now) {
   });
 }
 
+// BELUM DISETUP: langkah 6 menambahkan pesan khusus untuk error dari wallet & kontrak.
 export function errorMessage(err) {
-  if (err instanceof BaseError) {
-    if (err.walk((e) => e instanceof UserRejectedRequestError)) {
-      return "You rejected the request in your wallet.";
-    }
-    const revert = err.walk((e) => e instanceof ContractFunctionRevertedError);
-    const reason = revert instanceof ContractFunctionRevertedError ? revert.data?.errorName : undefined;
-    if (reason && REVERT_MESSAGES[reason]) return REVERT_MESSAGES[reason];
-    return err.shortMessage;
-  }
   if (err instanceof Error) return err.message;
   return "Something went wrong. Please try again.";
 }

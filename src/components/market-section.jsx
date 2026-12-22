@@ -1,6 +1,5 @@
 "use client";
 
-import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useState } from "react";
 import { sameAddress } from "@/lib/format";
 import { useIsMobile } from "@/lib/use-mobile";
@@ -9,7 +8,7 @@ import { NftCard } from "./nft-card";
 
 export function MarketSection() {
   const { items, me, query, view, setView, loading, error } = useMarket();
-  const { openConnectModal } = useConnectModal();
+  const openConnectModal = undefined; // BELUM DISETUP: langkah 3 mengganti baris ini dengan useConnectModal()
   const [showAll, setShowAll] = useState(false);
   const [sale, setSale] = useState("any");
   const PAGE_SIZE = useIsMobile() ? 6 : 8;

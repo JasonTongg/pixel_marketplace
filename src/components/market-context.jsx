@@ -1,14 +1,13 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
-import { useAccount } from "wagmi";
 import { usePixelMarket } from "@/lib/pixel-market";
 
 const MarketContext = createContext(null);
 
 export function MarketProvider({ children }) {
   const market = usePixelMarket();
-  const { address } = useAccount();
+  const address = undefined; // BELUM DISETUP: langkah 3 mengganti baris ini dengan useAccount()
   const [query, setQuery] = useState("");
   const [view, setView] = useState("all");
   const [selectedId, select] = useState(null);
