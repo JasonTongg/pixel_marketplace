@@ -14,7 +14,7 @@ import { PIXEL_MARKET_ADDRESS, PIXEL_MARKET_DEPLOY_BLOCK, pixelMarketAbi } from 
 
 const contract = { address: PIXEL_MARKET_ADDRESS, abi: pixelMarketAbi, chainId: sepolia.id };
 const IPFS_GATEWAY = "https://gateway.pinata.cloud/ipfs/";
-const BLOCKS_PER_REQUEST = 50_000n;
+const BLOCKS_PER_REQUEST = 10_000n;
 const HISTORY_EVENTS = ["Minted", "Listed", "Cancelled", "Sold"];
 
 export const REVERT_MESSAGES = {
@@ -39,17 +39,18 @@ async function loadMetadata(uri) {
 
 async function loadHistory(publicClient) {
   const latestBlock = await publicClient.getBlockNumber();
-  const logs = [];
+  const requests = [];
 
   for (let fromBlock = PIXEL_MARKET_DEPLOY_BLOCK; fromBlock <= latestBlock; fromBlock += BLOCKS_PER_REQUEST) {
     let toBlock = fromBlock + BLOCKS_PER_REQUEST - 1n;
     if (toBlock > latestBlock) toBlock = latestBlock;
 
-    const page = await publicClient.getContractEvents({ ...contract, fromBlock, toBlock });
-    logs.push(...page);
+    requests.push(publicClient.getContractEvents({ ...contract, fromBlock, toBlock }));
   }
 
-  return logs
+  const pages = await Promise.all(requests);
+  return pages
+    .flat()
     .filter((log) => HISTORY_EVENTS.includes(log.eventName))
     .map(toHistoryRow)
     .reverse();
