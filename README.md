@@ -3,7 +3,7 @@
 NFT marketplace on Sepolia: one ERC-721 contract that is both the collection and the market.
 Built with Next.js 16 (JavaScript), RainbowKit, Wagmi v2, Viem and TanStack Query.
 
-> **Live coding:** branch `belum-setup` has the same UI without any blockchain code.
+> **Live coding:** branch `belum-setup` has the same UI without any blockchain code: the Solidity contract, tests and deploy scripts are empty too.
 > [LIVE_CODING.md](LIVE_CODING.md) (Indonesian) builds it step by step into this branch.
 
 ## Run it
