@@ -1,5 +1,8 @@
 # Pixel Market contract
 
+> **Branch `belum-setup`:** `src/PixelMarket.sol`, `test/PixelMarket.t.sol`, dan `script/*.s.sol` masih kosong.
+> Tulis semuanya dengan mengikuti Bagian A di [LIVE_CODING.md](../LIVE_CODING.md). Bagian di bawah ini menjelaskan hasil akhirnya.
+
 `src/PixelMarket.sol`: an ERC-721 with a built-in marketplace (slide 75, 4/5).
 
 - `mint()` (payable, `MINT_PRICE` = 0.0001 ETH) mints the next id in order: #0, #1, … up to `MAX_SUPPLY - 1`, then reverts with `SoldOut`. The fee goes to `treasury` (the deployer). Emits `Minted(ke, id)`.
