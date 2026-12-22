@@ -26,39 +26,14 @@ PRIVATE_KEY=0x<deployer key>
 forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --skip-simulation
 ```
 
-`--skip-simulation` makes forge use the node's gas estimates. Sepolia's gas rules charge much more for storage than forge's local simulator, so forge's own estimate runs out of gas. The script prints `PIXEL_MARKET_ADDRESS` and `PIXEL_MARKET_DEPLOY_BLOCK`. Copy them into `src/abi.js` in the frontend (with the `abi` array from `out/PixelMarket.sol/PixelMarket.json`), and put the address in `PIXEL_MARKET` here for the seed script.
+`--skip-simulation` makes forge use the node's gas estimates. Sepolia's gas rules charge much more for storage than forge's local simulator, so forge's own estimate runs out of gas. The script prints `PIXEL_MARKET_ADDRESS` and `PIXEL_MARKET_DEPLOY_BLOCK`. Copy them into `src/abi.js` in the frontend (with the `abi` array from `out/PixelMarket.sol/PixelMarket.json`), and put the address in `PIXEL_MARKET` here to use it with `cast`.
 
-## Seed test activity
-
-Put 5 funded Sepolia wallets in `.env`:
-
-```
-SEED_PRIVATE_KEY1=0x...
-SEED_PRIVATE_KEY2=0x...
-SEED_PRIVATE_KEY3=0x...
-SEED_PRIVATE_KEY4=0x...
-SEED_PRIVATE_KEY5=0x...
-```
-
-Then:
-
-```bash
-forge script script/Seed.s.sol --rpc-url sepolia --broadcast --slow --gas-estimate-multiplier 1500
-```
-
-Each wallet needs about 0.0073 ETH: 3 mints × 0.0001 ETH, plus 0.007 ETH for buys and gas. The script checks this before sending anything. The 5 wallets mint 15 NFTs, list 10 of them (a separate `list` transaction after `mint`) at 0.0001 to 0.002 ETH, buy from each other, relist, cancel, re-price and transfer: about 51 transactions in total. Mint fees go to the treasury (the deployer). Each run mints 15 more NFTs from the 100-token supply.
-
-`--slow` makes each transaction wait for the previous one, since wallets buy what others just listed. `--gas-estimate-multiplier 1500` is needed because Sepolia charges several times more gas than forge's local simulation estimates.
-
-Local chain (anvil accounts 1–5 as seed wallets):
+## Local chain (anvil)
 
 ```bash
 anvil
-M="test test test test test test test test test test test junk"
-export PRIVATE_KEY=$(cast wallet private-key "$M" 0)
-for i in 1 2 3 4 5; do export SEED_PRIVATE_KEY$i=$(cast wallet private-key "$M" $i); done
+export PRIVATE_KEY=$(cast wallet private-key "test test test test test test test test test test test junk" 0)
 forge script script/Deploy.s.sol --rpc-url localhost --broadcast
-PIXEL_MARKET=<address> forge script script/Seed.s.sol --rpc-url localhost --broadcast --slow
 ```
 
 ## Test
