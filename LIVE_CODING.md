@@ -93,7 +93,7 @@ Tanda itu hanya penanda di panduan: boleh ikut disalin, boleh juga tidak.
 | # | Materi | File yang disentuh |
 |---|---|---|
 | 0 | [Persiapan & lihat proyek awal](#0-persiapan--lihat-proyek-awal) | — |
-| A | [Smart contract: tulis, test, deploy, `cast`](#a-smart-contract-dengan-foundry) | `foundry/src/PixelMarket.sol`, `foundry/test/PixelMarket.t.sol`, `foundry/script/Deploy.s.sol`, `foundry/.env`, `foundry/script/Seed.s.sol` (opsional) |
+| A | [Smart contract: tulis, test, deploy, `cast`](#a-smart-contract-dengan-foundry) | `foundry/src/PixelMarket.sol`, `foundry/test/PixelMarket.t.sol`, `foundry/script/Deploy.s.sol`, `foundry/.env` |
 | 1 | [Install Viem, Wagmi, TanStack Query, RainbowKit](#1-install-viem-wagmi-tanstack-query-rainbowkit) | `package.json` |
 | 2 | [Viem: satuan ETH (wei & bigint)](#2-viem-satuan-eth-wei--bigint) | `src/lib/format.js` |
 | 3 | [Wagmi + RainbowKit: connect wallet](#3-wagmi--rainbowkit-connect-wallet) | `.env.local`, `src/wagmi.js`, `next.config.mjs`, `src/lib/empty-module.cjs`, `src/app/providers.jsx`, `wallet-button.jsx`, `market-context.jsx`, `market-section.jsx`, `mint-view.jsx`, `nft-modal.jsx` |
@@ -115,7 +115,6 @@ pixel-market/
 │   ├── src/PixelMarket.sol   A2  kontrak
 │   ├── test/PixelMarket.t.sol A3 test
 │   ├── script/Deploy.s.sol   A4  script deploy
-│   ├── script/Seed.s.sol     A6  data contoh (opsional)
 │   └── lib/                      forge-std + OpenZeppelin (git submodule)
 └── src/
     ├── abi.js                 4  alamat + blok deploy + ABI kontrak
@@ -1030,164 +1029,6 @@ cast send $PIXEL_MARKET "mint()" --value 0.0002ether --private-key $PRIVATE_KEY 
 ```
 Hasilnya `execution reverted: custom error 0x788a686f … WrongPayment`. Transaksinya ditolak sebelum dikirim, jadi tidak ada gas yang terbuang.
 
-### Langkah A6 (opsional) — Data contoh dengan `Seed.s.sol`
-
-Kontrak yang baru di-deploy masih kosong (selain NFT dari langkah A5). Script ini mengisinya dengan aktivitas contoh:
-5 wallet me-mint 15 NFT, menjual, membeli, membatalkan, dan memindahkan NFT (±51 transaksi). Hasilnya, halaman
-marketplace dan History di frontend langsung terlihat ramai.
-
-Butuh **5 wallet tambahan**, masing-masing berisi ±0.0073 ETH Sepolia. Isi private key-nya di `foundry/.env`:
-```bash
-SEED_PRIVATE_KEY1=0x...
-SEED_PRIVATE_KEY2=0x...
-SEED_PRIVATE_KEY3=0x...
-SEED_PRIVATE_KEY4=0x...
-SEED_PRIVATE_KEY5=0x...
-```
-
-<details>
-<summary><b>Klik untuk membuka isi lengkap <code>foundry/script/Seed.s.sol</code></b> (121 baris)</summary>
-
-`foundry/script/Seed.s.sol`
-```solidity
-// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.27;
-
-import {Script, console} from "forge-std/Script.sol";
-import {PixelMarket} from "../src/PixelMarket.sol";
-
-contract Seed is Script {
-    uint256 constant WALLETS = 5;
-    uint256 constant MINTS_PER_WALLET = 3;
-    uint256 constant EXTRA = 0.007 ether;
-    uint256 constant STEP = 0.0001 ether;
-    uint256 constant NONE = type(uint256).max;
-
-    PixelMarket market;
-    uint256[WALLETS] keys;
-    address[WALLETS] users;
-    uint256[] minted;
-    uint256 txs;
-
-    function run() external {
-        market = PixelMarket(vm.envAddress("PIXEL_MARKET"));
-        loadWallets();
-
-        for (uint256 round; round < MINTS_PER_WALLET; round++) {
-            for (uint256 i; i < WALLETS; i++) {
-                mint(i, round == MINTS_PER_WALLET - 1 ? 0 : STEP * (1 + i + round * WALLETS));
-            }
-        }
-
-        for (uint256 i; i < WALLETS; i++) {
-            uint256 id = tokenOf(users[(i + 1) % WALLETS], true);
-            uint256 paid = market.harga(id);
-            buy(i, id);
-            list(i, id, paid + STEP);
-        }
-
-        for (uint256 i; i < WALLETS; i++) {
-            uint256 id = tokenOf(users[i], false);
-            if (id == NONE) continue;
-            list(i, id, STEP * (11 + i));
-            if (i % 2 == 0) cancel(i, id);
-            else list(i, id, STEP * (16 + i));
-        }
-
-        for (uint256 i; i < 2; i++) {
-            uint256 id = tokenOf(users[i], false);
-            if (id != NONE) transfer(i, users[(i + 2) % WALLETS], id);
-        }
-
-        for (uint256 i; i < WALLETS; i++) {
-            uint256 id = tokenOf(users[(i + 2) % WALLETS], true);
-            if (id != NONE) buy(i, id);
-        }
-
-        console.log("Transactions sent:", txs);
-        console.log("Tokens minted:", minted.length);
-        console.log("Total supply now:", market.totalSupply());
-    }
-
-    function loadWallets() internal {
-        uint256 needed = MINTS_PER_WALLET * market.MINT_PRICE() + EXTRA;
-        for (uint256 i; i < WALLETS; i++) {
-            keys[i] = readKey(string.concat("SEED_PRIVATE_KEY", vm.toString(i + 1)));
-            users[i] = vm.addr(keys[i]);
-            console.log("seed wallet", i + 1, users[i], users[i].balance);
-            require(users[i].balance >= needed, "seed wallet does not have enough ETH");
-        }
-    }
-
-    function readKey(string memory name) internal view returns (uint256) {
-        string memory raw = vm.envString(name);
-        return vm.parseUint(bytes(raw).length == 64 ? string.concat("0x", raw) : raw);
-    }
-
-    function mint(uint256 i, uint256 listPrice) internal {
-        uint256 fee = market.MINT_PRICE();
-        vm.startBroadcast(keys[i]);
-        uint256 id = market.mint{value: fee}();
-        vm.stopBroadcast();
-        minted.push(id);
-        txs++;
-        if (listPrice > 0) list(i, id, listPrice);
-    }
-
-    function buy(uint256 i, uint256 id) internal {
-        uint256 price = market.harga(id);
-        vm.startBroadcast(keys[i]);
-        market.buy{value: price}(id);
-        vm.stopBroadcast();
-        txs++;
-    }
-
-    function list(uint256 i, uint256 id, uint256 price) internal {
-        vm.startBroadcast(keys[i]);
-        market.list(id, price);
-        vm.stopBroadcast();
-        txs++;
-    }
-
-    function cancel(uint256 i, uint256 id) internal {
-        vm.startBroadcast(keys[i]);
-        market.cancelListing(id);
-        vm.stopBroadcast();
-        txs++;
-    }
-
-    function transfer(uint256 i, address to, uint256 id) internal {
-        vm.startBroadcast(keys[i]);
-        market.transferFrom(users[i], to, id);
-        vm.stopBroadcast();
-        txs++;
-    }
-
-    function tokenOf(address owner, bool listed) internal view returns (uint256) {
-        for (uint256 j; j < minted.length; j++) {
-            uint256 id = minted[j];
-            if (market.ownerOf(id) == owner && (market.harga(id) > 0) == listed) return id;
-        }
-        return NONE;
-    }
-}
-```
-
-</details>
-
-**Jalankan:**
-```bash
-forge script script/Seed.s.sol --rpc-url sepolia --broadcast --slow --gas-estimate-multiplier 1500
-```
-
-**Jelaskan:**
-- Script membaca `PIXEL_MARKET` dari `.env`, lalu memakai `vm.startBroadcast(key)` dengan private key yang berbeda-beda,
-  sehingga setiap transaksi dikirim dari wallet yang berbeda.
-- `--slow`: setiap transaksi menunggu transaksi sebelumnya selesai, karena wallet membeli NFT yang baru saja di-list wallet lain.
-- `--gas-estimate-multiplier 1500`: gas dikali 15, karena perkiraan simulator lokal terlalu kecil untuk Sepolia.
-
-Kalau langkah ini dilewati, data tetap bisa dibuat dari tampilan di langkah 6 (mint, list, buy).
-
 Selesai Bagian A. Kembali ke folder utama untuk mengerjakan frontend:
 ```bash
 cd ..
@@ -1644,7 +1485,7 @@ Fungsi yang kita **baca** (`view`, gratis, tanpa wallet):
 | **Kontrak contoh** (`0x8b77…3d03`) | Salin file di bawah apa adanya. Kontrak ini sudah berisi 16 NFT dan puluhan transaksi, cocok kalau Bagian A dilewati |
 
 Isi kontraknya sama, jadi kedua pilihan memakai ABI yang sama. Yang berbeda hanya datanya: di kontrak sendiri, yang terlihat
-hanya NFT yang di-mint di langkah A5/A6.
+hanya NFT yang di-mint di langkah A5 (dan nanti di langkah 6).
 
 <details>
 <summary><b>Klik untuk membuka isi lengkap <code>src/abi.js</code></b> (307 baris)</summary>
@@ -2149,7 +1990,7 @@ export function usePixelMarket() {
 
 **Cek:**
 - NFT muncul di halaman utama, beserta nama, gambar, pemilik, dan harga (kalau sedang dijual). Di kontrak sendiri,
-  yang muncul adalah NFT dari langkah A5 (dan A6).
+  yang muncul adalah NFT dari langkah A5.
   Gambar dari IPFS bisa butuh beberapa detik.
 - Bar koleksi menampilkan `… / 100 minted` dan alamat kontrak yang bisa diklik ke Etherscan.
 - Halaman **Mint** menampilkan harga `0.0001 ETH`: `formatPrice` dari langkah 2 sekarang terpakai.
