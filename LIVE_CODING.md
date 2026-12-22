@@ -191,8 +191,7 @@ dan `npm install`.
 **Jelaskan:**
 - Tampilannya sudah jadi. Yang belum ada adalah **kontraknya** dan **sambungan ke blockchain**.
 - Buka `foundry/test/PixelMarket.t.sol` dan `foundry/script/Deploy.s.sol`: isinya hanya satu komentar.
-- Buka `foundry/src/PixelMarket.sol`: belum ada kodenya, tetapi ada **spesifikasi** dalam bentuk komentar, yaitu apa yang
-  akan kita buat, state, fungsi beserta aturannya, event, error, dan aturan keamanan. Bahas bersama sebelum mulai menulis.
+- Buka `foundry/src/PixelMarket.sol`: belum ada kodenya, hanya komentar singkat tentang apa yang akan kita buat.
   Ketiga file ini ditulis di Bagian A.
 - Buka `package.json`: dependensinya hanya `next`, `react`, dan `react-dom`.
 - Buka `src/lib/pixel-market.js`. Inilah satu-satunya tempat yang nanti berbicara dengan kontrak.
