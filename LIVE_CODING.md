@@ -5,12 +5,13 @@ dan semua kejadiannya tampil di halaman **History**.
 
 | Branch | Isinya |
 |---|---|
-| `belum-setup` | **Titik awal.** Frontend sudah jadi (termasuk tombol Connect Wallet). Yang masih kosong hanya kontrak di `foundry/` dan integrasinya di `src/abi.js` + `src/lib/pixel-market.js`. |
+| `belum-setup` | **Titik awal.** Tampilan (halaman, kartu, tombol) sudah jadi. Yang masih kosong: kontrak di `foundry/`, setup wallet (Wagmi + RainbowKit), dan integrasi kontrak di `src/abi.js` + `src/lib/pixel-market.js`. |
 | `main` | Hasil akhir. Setelah semua langkah selesai, `belum-setup` sama dengan `main`. |
 
-Yang kita tulis hanya dua hal:
+Yang kita tulis:
 1. **Bagian A — Smart contract** dengan Foundry: tulis, test, deploy, coba dengan `cast`.
-2. **Langkah 1–5 — Integrasi smart contract:** fungsi-fungsi yang memanggil kontrak (read → event → write).
+2. **Langkah 1 — Wallet:** Wagmi + RainbowKit (tombol Connect Wallet), lalu sambungkan wallet ke tampilan.
+3. **Langkah 2–5 — Integrasi smart contract:** fungsi-fungsi yang memanggil kontrak (read → event → write).
    Tombol dan tampilan sudah memakai fungsi itu, jadi kita **tinggal mengisinya**.
 
 Bagian A boleh dilewati kalau waktu terbatas: pakai kontrak contoh
@@ -36,11 +37,15 @@ Di screenshot, kotak **merah** = bagian yang belum jalan, kotak **hijau** = bagi
 
 | File | | Langkah |
 |---|---|---|
-| `.env.local` | 🆕 file baru | 0.2 |
 | `foundry/src/PixelMarket.sol` | ✏️ ubah | A2 |
 | `foundry/test/PixelMarket.t.sol` | ✏️ ubah | A3 |
 | `foundry/.env` | 🆕 file baru | A4 |
 | `foundry/script/Deploy.s.sol` | ✏️ ubah | A4 |
+| `.env.local` | 🆕 file baru | 1.1 |
+| `src/wagmi.js` | 🆕 file baru | 1.1 |
+| `src/app/providers.jsx` | ✏️ ubah | 1.1 |
+| `src/components/wallet-button.jsx` | ✏️ ubah | 1.1 |
+| `src/components/market-context.jsx` | ✏️ ubah | 1.2 |
 | `src/abi.js` | ✏️ ubah | 2 |
 | `src/lib/pixel-market.js` | ✏️ ubah (3 kali) | 3, 4, 5 |
 
@@ -80,60 +85,13 @@ npm install
 npm run dev
 ```
 
-**Sebelum:** buka <http://localhost:3000>. Halamannya error `No projectId found`, karena tombol Connect Wallet
-(RainbowKit) butuh **Project ID** dari `.env.local`, dan file itu belum ada.
-
-![Error No projectId found](docs/live-coding/00-sebelum.png)
-
-**Yang harus kita lakukan:** buat `.env.local` dari contohnya, lalu isi Project ID.
-
-> 🆕 **FILE BARU:** `.env.local`. Buat dengan `cp .env.example .env.local`, lalu isi `NEXT_PUBLIC_PROJECT_ID=` dengan
-> Project ID kamu.
-
-```bash
-# WalletConnect Project ID from https://cloud.reown.com (needed for mobile wallets via WalletConnect)
-NEXT_PUBLIC_PROJECT_ID=
-# Sepolia RPC URL. It must serve old event logs (eth_getLogs) back to the deploy block, 10,000 blocks per request.
-# The default RPC only allows 1,000 blocks, and publicnode.com no longer keeps logs older than a few days.
-NEXT_PUBLIC_RPC_URL=https://rpc.sepolia.ethpandaops.io
-```
-
-Hentikan `npm run dev` (Ctrl+C), lalu jalankan lagi supaya `.env.local` terbaca.
-
-**Sesudah:** tampilan sudah jadi. Tetapi belum ada NFT, alamat kontrak masih `not set`, dan History kosong.
-Semua itu yang akan kita isi.
+**Cek** (<http://localhost:3000>): tampilan sudah ada, tetapi masih "kosong": tombol wallet di kanan atas tertulis
+`Wallet not set up`, alamat kontrak `not set`, belum ada NFT, dan History kosong. Semua itu yang akan kita isi.
 
 ![Tampilan awal belum-setup](docs/live-coding/00-awal.png)
 
-**Jelaskan:** cari tulisan `BELUM DISETUP` di folder `src/` (Ctrl+Shift+F). Hanya ada di `src/abi.js` dan
-`src/lib/pixel-market.js`: dua file itulah yang akan kita isi. Isi `pixel-market.js` sekarang:
-
-```js
-"use client";
-
-// BELUM DISETUP: fungsi integrasi smart contract ditulis di file ini (lihat LIVE_CODING.md langkah 3–5).
-// Tampilan sudah memakai semua yang dikembalikan usePixelMarket(). Untuk sekarang datanya kosong,
-// jadi halaman menampilkan marketplace tanpa NFT.
-
-async function belumSiap() {
-  throw new Error("Not connected to the smart contract yet. Follow LIVE_CODING.md.");
-}
-
-export function usePixelMarket() {
-  return {
-    nfts: [], // langkah 3 (read): semua NFT dari kontrak
-    loading: false,
-    error: null,
-    mintPrice: undefined,
-    maxSupply: undefined,
-    history: [], // langkah 4 (event): riwayat dari event kontrak
-    mint: belumSiap, // langkah 5 (write): kirim transaksi
-    list: belumSiap,
-    cancel: belumSiap,
-    buy: belumSiap,
-  };
-}
-```
+**Jelaskan:** cari tulisan `BELUM DISETUP` di folder `src/` (Ctrl+Shift+F). Hasilnya adalah file-file yang akan kita
+isi: `providers.jsx`, `wallet-button.jsx`, `market-context.jsx`, `abi.js`, dan `lib/pixel-market.js`.
 
 ---
 
@@ -547,20 +505,254 @@ Kembali ke folder utama: `cd ..`
 
 ---
 
-## 1. Kenali frontend yang sudah jadi
+## 1. Wallet: Wagmi & RainbowKit
 
-Langkah ini **hanya membaca**, tidak ada file yang diubah. Setup ini sudah dipelajari di Bagian 8 (Celengan):
+Setup ini sama seperti Bagian 8 (Celengan).
 
-| File (sudah jadi) | Isinya |
-|---|---|
-| `src/wagmi.js` | config Wagmi: jaringan Sepolia + RPC dari `.env.local` |
-| `src/app/providers.jsx` | `WagmiProvider` → `QueryClientProvider` → `RainbowKitProvider` |
-| `src/components/wallet-button.jsx` | tombol Connect Wallet dari RainbowKit |
-| `src/components/market-context.jsx` | menyambungkan `usePixelMarket()` ke semua tombol & tampilan |
+### Langkah 1.1 — Tombol Connect Wallet
 
-**Cek:** klik **Connect Wallet**. Modal RainbowKit sudah berfungsi.
+**Sebelum:** di kanan atas hanya ada `Wallet not set up`. Belum ada cara menyambungkan MetaMask.
 
-![Modal Connect Wallet](docs/live-coding/01-connect.png)
+![Wallet not set up](docs/live-coding/11-sebelum.png)
+
+**Yang harus kita lakukan:** (1) simpan Project ID dan RPC di `.env.local`, (2) buat config Wagmi, (3) bungkus
+aplikasi dengan provider Wagmi, TanStack Query, dan RainbowKit, (4) pasang tombol `ConnectButton`.
+
+**(1)** Jalankan `cp .env.example .env.local`.
+
+> 🆕 **FILE BARU:** `.env.local` (dibuat oleh `cp` di atas). Isi `NEXT_PUBLIC_PROJECT_ID=` dengan Project ID kamu.
+
+```bash
+# WalletConnect Project ID from https://cloud.reown.com (needed for mobile wallets via WalletConnect)
+NEXT_PUBLIC_PROJECT_ID=
+# Sepolia RPC URL. It must serve old event logs (eth_getLogs) back to the deploy block, 10,000 blocks per request.
+# The default RPC only allows 1,000 blocks, and publicnode.com no longer keeps logs older than a few days.
+NEXT_PUBLIC_RPC_URL=https://rpc.sepolia.ethpandaops.io
+```
+
+**(2)**
+
+> 🆕 **FILE BARU:** `src/wagmi.js`
+
+```js
+import { getDefaultConfig } from "@rainbow-me/rainbowkit";
+import { http } from "wagmi";
+import { sepolia } from "wagmi/chains";
+
+export const config = getDefaultConfig({
+  appName: "Pixel Market", // nama yang tampil di wallet
+  projectId: process.env.NEXT_PUBLIC_PROJECT_ID, // dari .env.local
+  chains: [sepolia], // jaringan yang didukung
+  transports: {
+    [sepolia.id]: http(process.env.NEXT_PUBLIC_RPC_URL), // RPC untuk membaca blockchain
+  },
+  ssr: true, // wajib untuk Next.js
+});
+```
+
+**(3)**
+
+> ✏️ **UBAH FILE:** `src/app/providers.jsx`
+
+```jsx
+"use client";
+
+import "@rainbow-me/rainbowkit/styles.css";
+import { lightTheme, RainbowKitProvider } from "@rainbow-me/rainbowkit";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { WagmiProvider } from "wagmi";
+import { MarketProvider } from "@/components/market-context";
+import { config } from "@/wagmi";
+
+const queryClient = new QueryClient(); // cache data untuk TanStack Query
+const theme = lightTheme({ accentColor: "#1b1b1f" }); // tombol RainbowKit hitam, sesuai desain
+
+// Urutan dari luar ke dalam: Wagmi → TanStack Query → RainbowKit → data marketplace
+export function Providers({ children }) {
+  return (
+    <WagmiProvider config={config}>
+      <QueryClientProvider client={queryClient}>
+        <RainbowKitProvider theme={theme}>
+          <MarketProvider>{children}</MarketProvider>
+        </RainbowKitProvider>
+      </QueryClientProvider>
+    </WagmiProvider>
+  );
+}
+```
+
+**(4)**
+
+> ✏️ **UBAH FILE:** `src/components/wallet-button.jsx`
+
+```jsx
+"use client";
+
+import { ConnectButton } from "@rainbow-me/rainbowkit";
+
+// Tombol Connect Wallet dari RainbowKit. compact = versi kecil untuk header di HP.
+export function WalletButton({ compact = false }) {
+  return (
+    <ConnectButton
+      label={compact ? "Connect" : "Connect Wallet"}
+      chainStatus="icon"
+      showBalance={!compact}
+      accountStatus={compact ? "avatar" : "full"}
+    />
+  );
+}
+```
+
+Hentikan `npm run dev` (Ctrl+C), lalu jalankan lagi supaya `.env.local` terbaca.
+
+**Sesudah:** tombol **Connect Wallet** muncul. Klik, modal RainbowKit terbuka.
+
+![Tombol Connect Wallet](docs/live-coding/11-sesudah.png)
+
+![Modal Connect Wallet](docs/live-coding/11-sesudah-modal.png)
+
+**Jelaskan:**
+- `getDefaultConfig`: config Wagmi siap pakai dari RainbowKit. `projectId` dipakai WalletConnect, `transports` = RPC
+  untuk membaca blockchain, `ssr: true` wajib untuk Next.js.
+- Urutan provider dari luar ke dalam: `WagmiProvider` (koneksi blockchain) → `QueryClientProvider` (cache data, dipakai
+  Wagmi) → `RainbowKitProvider` (modal wallet). `MarketProvider` paling dalam karena memakai ketiganya.
+- `ConnectButton`: tombol jadi dari RainbowKit untuk connect, pindah jaringan, lihat saldo, dan disconnect.
+
+**Demo gagal:** kosongkan `NEXT_PUBLIC_PROJECT_ID=` di `.env.local`, lalu restart `npm run dev`. Halaman error:
+
+![Error No projectId found](docs/live-coding/11-demo-projectid.png)
+
+Kembalikan Project ID-nya, lalu restart.
+
+### Langkah 1.2 — Sambungkan wallet ke tampilan
+
+**Sebelum:** connect wallet, lalu buka `/mint`. Wallet sudah tersambung di kanan atas, tetapi tombolnya masih
+`Connect wallet to mint`, dan kalau diklik tidak terjadi apa-apa. Semua tampilan mengambil data dari `useMarket()` di
+`market-context.jsx`, dan isinya masih kosong: tampilan belum tahu wallet siapa yang tersambung.
+
+![Tombol masih Connect wallet to mint](docs/live-coding/12-sebelum.png)
+
+**Yang harus kita lakukan:** ambil alamat wallet (`useAccount`), fungsi pembuka modal (`useConnectModal`), dan data dari
+`usePixelMarket()`, lalu bagikan ke semua tampilan.
+
+> ✏️ **UBAH FILE:** `src/components/market-context.jsx`
+
+```jsx
+"use client";
+
+import { useConnectModal } from "@rainbow-me/rainbowkit";
+import { createContext, useContext, useState } from "react";
+import { useAccount } from "wagmi";
+import { ipfsToHttp, useMetadata } from "@/lib/metadata";
+import { usePixelMarket } from "@/lib/pixel-market";
+
+const MarketContext = createContext(null);
+
+// One contract event → one row of the History table
+function toHistoryRow(log) {
+  const { eventName, args } = log;
+  const row = {
+    key: `${log.transactionHash}-${log.logIndex}`,
+    tokenId: args.id,
+    timestamp: Number(log.blockTimestamp),
+  };
+
+  if (eventName === "Minted") return { ...row, type: "Minted", to: args.ke };
+  if (eventName === "Listed") return { ...row, type: "Listed", price: args.harga };
+  if (eventName === "Cancelled") return { ...row, type: "Cancelled" };
+  return { ...row, type: "Sale", from: args.dari, to: args.ke, price: args.harga };
+}
+
+// Shares the data from usePixelMarket() (src/lib/pixel-market.js) with every component.
+// It adds what the UI needs on top: metadata from IPFS, History rows and the creator of each NFT.
+export function MarketProvider({ children }) {
+  const market = usePixelMarket();
+  const { address } = useAccount();
+  const { openConnectModal } = useConnectModal();
+  const metadata = useMetadata(market.nfts.map((nft) => nft.uri));
+  const history = market.history.map(toHistoryRow);
+
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState("all");
+  const [selectedId, select] = useState(null);
+  const [lastMintedId, setLastMintedId] = useState(null);
+
+  const items = market.nfts
+    .map((nft) => {
+      const info = metadata[nft.uri];
+      const minted = history.find((row) => row.type === "Minted" && row.tokenId === nft.id);
+
+      return {
+        id: nft.id,
+        owner: nft.pemilik,
+        price: nft.harga > 0n ? nft.harga : null,
+        creator: minted?.to,
+        name: info?.name ?? `Pixel #${nft.id}`,
+        description: info?.description ?? "",
+        category: info?.attributes?.find((attribute) => attribute.trait_type === "Category")?.value ?? "",
+        image: info?.image ? ipfsToHttp(info.image) : undefined,
+        loading: info === undefined,
+      };
+    })
+    .reverse(); // newest first
+
+  // Mint, then (optionally) list the new NFT right away
+  async function mint(listPrice) {
+    const id = BigInt(market.nfts.length);
+    await market.mint();
+    if (listPrice) await market.list(id, listPrice);
+    return id;
+  }
+
+  return (
+    <MarketContext.Provider
+      value={{
+        me: address,
+        openConnectModal,
+        loading: market.loading,
+        error: market.error ? "Couldn't read the Pixel Market contract on Sepolia." : undefined,
+        items,
+        history,
+        nextTokenId: BigInt(market.nfts.length),
+        maxSupply: market.maxSupply ?? null,
+        mintPrice: market.mintPrice ?? null,
+        mint,
+        buy: (nft) => market.buy(nft.id, nft.price),
+        list: (nft, harga) => market.list(nft.id, harga),
+        cancel: (nft) => market.cancel(nft.id),
+        query,
+        setQuery,
+        view,
+        setView,
+        selectedId,
+        select,
+        lastMintedId,
+        setLastMintedId,
+      }}
+    >
+      {children}
+    </MarketContext.Provider>
+  );
+}
+
+export function useMarket() {
+  const ctx = useContext(MarketContext);
+  if (!ctx) throw new Error("useMarket must be used inside <MarketProvider>");
+  return ctx;
+}
+```
+
+**Jelaskan:**
+- `createContext` + `MarketContext.Provider`: data disiapkan sekali, lalu semua tampilan membacanya dengan `useMarket()`.
+- `useAccount()` → `address` = wallet yang tersambung (`me`). `useConnectModal()` → `openConnectModal`, supaya tombol
+  mana pun bisa membuka modal wallet.
+- `usePixelMarket()` masih kosong sekarang, dan akan terisi di langkah 3–5. `toHistoryRow` dan `items` hanya mengubah
+  data kontrak menjadi bentuk yang dipakai tampilan: nama dan gambar dari IPFS, creator dari event `Minted`.
+
+**Sesudah:** tombolnya menjadi **Mint NFT**. Kalau diklik muncul `Not connected to the smart contract yet`: memang
+begitu, karena kontraknya baru disambungkan di langkah 2–5.
+
+![Tombol menjadi Mint NFT](docs/live-coding/12-sesudah.png)
 
 ---
 
@@ -775,7 +967,7 @@ menunjukkan error dari `11155111.rpc.thirdweb.com` (RPC bawaan Wagmi, maks. 1.00
 
 ### Langkah 5.1
 
-**Sebelum:** connect wallet, buka `/mint`, klik **Mint NFT**. Muncul
+**Sebelum:** buka `/mint`, klik **Mint NFT**. Masih muncul
 `Not connected to the smart contract yet. Follow LIVE_CODING.md.`, karena `mint`, `list`, `cancel`, dan `buy`
 masih memanggil `belumSiap`. Tombol Buy, List for sale, dan Cancel listing juga sama.
 

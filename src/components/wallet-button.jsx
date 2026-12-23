@@ -1,15 +1,15 @@
 "use client";
 
-import { ConnectButton } from "@rainbow-me/rainbowkit";
-
-// Tombol Connect Wallet dari RainbowKit. compact = versi kecil untuk header di HP.
+// BELUM DISETUP: langkah 1.1 di LIVE_CODING.md.
+// Nanti diganti dengan tombol Connect Wallet dari RainbowKit.
 export function WalletButton({ compact = false }) {
   return (
-    <ConnectButton
-      label={compact ? "Connect" : "Connect Wallet"}
-      chainStatus="icon"
-      showBalance={!compact}
-      accountStatus={compact ? "avatar" : "full"}
-    />
+    <button
+      type="button"
+      disabled
+      className="h-10 rounded-xl border border-dashed border-line-strong px-4 text-sm font-semibold text-muted"
+    >
+      {compact ? "Wallet" : "Wallet not set up"}
+    </button>
   );
 }
