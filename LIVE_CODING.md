@@ -18,14 +18,19 @@ Bagian A boleh dilewati kalau waktu terbatas: pakai kontrak contoh
 
 ## Cara membaca panduan
 
-Setiap langkah yang menyentuh file diawali salah satu tanda ini:
+Setiap langkah yang membuat atau mengubah file selalu berurutan seperti ini:
 
-> 🆕 **FILE BARU:** buat file baru di path itu, lalu salin seluruh isinya.
+1. **Sebelum:** apa yang belum ada sekarang (dengan screenshot), dan apa yang harus kita lakukan supaya muncul.
+2. **Kode:** diawali salah satu tanda ini:
 
-> ✏️ **UBAH FILE:** file sudah ada. Hapus **semua** isinya, lalu ganti dengan kode di bawahnya.
+   > 🆕 **FILE BARU:** buat file baru di path itu, lalu salin seluruh isinya.
 
-**Hasil di UI** menunjukkan apa yang berubah di layar setelah langkah itu. **Demo gagal** = rusak kode dengan sengaja,
-tunjukkan errornya, lalu kembalikan.
+   > ✏️ **UBAH FILE:** file sudah ada. Hapus **semua** isinya, lalu ganti dengan kode di bawahnya.
+
+3. **Sesudah:** hasilnya (dengan screenshot).
+
+Di screenshot, kotak **merah** = bagian yang belum jalan, kotak **hijau** = bagian yang berubah setelah langkah itu.
+**Demo gagal** = rusak kode dengan sengaja, tunjukkan errornya, lalu kembalikan.
 
 ## Semua file yang kita sentuh
 
@@ -72,10 +77,18 @@ cd pixel-market
 git checkout belum-setup
 git submodule update --init --recursive
 npm install
-cp .env.example .env.local
+npm run dev
 ```
 
-> 🆕 **FILE BARU:** `.env.local` (dibuat oleh `cp` di atas). Isi `NEXT_PUBLIC_PROJECT_ID=` dengan Project ID kamu.
+**Sebelum:** buka <http://localhost:3000>. Halamannya error `No projectId found`, karena tombol Connect Wallet
+(RainbowKit) butuh **Project ID** dari `.env.local`, dan file itu belum ada.
+
+![Error No projectId found](docs/live-coding/00-sebelum.png)
+
+**Yang harus kita lakukan:** buat `.env.local` dari contohnya, lalu isi Project ID.
+
+> 🆕 **FILE BARU:** `.env.local`. Buat dengan `cp .env.example .env.local`, lalu isi `NEXT_PUBLIC_PROJECT_ID=` dengan
+> Project ID kamu.
 
 ```bash
 # WalletConnect Project ID from https://cloud.reown.com (needed for mobile wallets via WalletConnect)
@@ -85,13 +98,10 @@ NEXT_PUBLIC_PROJECT_ID=
 NEXT_PUBLIC_RPC_URL=https://rpc.sepolia.ethpandaops.io
 ```
 
-**Jalankan:**
-```bash
-npm run dev
-```
+Hentikan `npm run dev` (Ctrl+C), lalu jalankan lagi supaya `.env.local` terbaca.
 
-**Hasil di UI** (<http://localhost:3000>): tampilan sudah jadi, tetapi belum ada NFT, alamat kontrak `not set`, dan
-History kosong.
+**Sesudah:** tampilan sudah jadi. Tetapi belum ada NFT, alamat kontrak masih `not set`, dan History kosong.
+Semua itu yang akan kita isi.
 
 ![Tampilan awal belum-setup](docs/live-coding/00-awal.png)
 
@@ -144,6 +154,12 @@ forge build
 **Cek:** selesai tanpa error. Peringatan `Warning: unable to lint …` boleh diabaikan (file `.sol` kita masih kosong).
 
 ### Langkah A2 — Kontrak
+
+**Sebelum:** `foundry/src/PixelMarket.sol` baru berisi komentar, jadi kontrak `PixelMarket` belum ada:
+
+![forge inspect: kontrak belum ada](docs/live-coding/a2-sebelum.png)
+
+**Yang harus kita lakukan:** tulis kontraknya: NFT (ERC721) yang bisa di-mint, di-list, di-cancel, dan dibeli.
 
 > ✏️ **UBAH FILE:** `foundry/src/PixelMarket.sol`
 
@@ -251,7 +267,11 @@ contract PixelMarket is ERC721 {
 }
 ```
 
-**Jalankan:** `forge build` → **Cek:** `Compiler run successful!`
+**Jalankan:** `forge build`
+
+**Sesudah:** kontrak berhasil dikompilasi.
+
+![forge build berhasil](docs/live-coding/a2-sesudah.png)
 
 **Jelaskan:**
 - `is ERC721`: mewarisi NFT standar dari OpenZeppelin (`ownerOf`, `transferFrom`, … sudah ada).
@@ -264,6 +284,12 @@ contract PixelMarket is ERC721 {
 - `_update`: dipanggil setiap NFT pindah pemilik. Kita hapus harganya supaya pemilik baru tidak terikat harga lama.
 
 ### Langkah A3 — Test
+
+**Sebelum:** `forge test` belum menemukan test apa pun:
+
+![forge test: belum ada test](docs/live-coding/a3-sebelum.png)
+
+**Yang harus kita lakukan:** tulis test untuk setiap fungsi, termasuk kasus yang harus gagal.
 
 > ✏️ **UBAH FILE:** `foundry/test/PixelMarket.t.sol`
 
@@ -426,7 +452,11 @@ contract PixelMarketTest is Test {
 }
 ```
 
-**Jalankan:** `forge test` → **Cek:** `13 passed; 0 failed`.
+**Jalankan:** `forge test`
+
+**Sesudah:** 13 test lulus.
+
+![forge test: 13 passed](docs/live-coding/a3-sesudah.png)
 
 **Jelaskan:**
 - `setUp()` dijalankan sebelum **setiap** test. `makeAddr` membuat alamat palsu, `vm.deal` mengisi ETH-nya.
@@ -437,6 +467,12 @@ contract PixelMarketTest is Test {
 `test_TransferClearsPrice` gagal. Kembalikan fungsinya.
 
 ### Langkah A4 — Deploy ke Sepolia
+
+**Sebelum:** script deploy masih kosong, jadi Forge tidak menemukan apa yang harus dijalankan:
+
+![forge script: Could not find target contract](docs/live-coding/a4-sebelum.png)
+
+**Yang harus kita lakukan:** simpan private key di `foundry/.env`, lalu tulis script yang men-deploy `PixelMarket`.
 
 **Jalankan:**
 ```bash
@@ -478,8 +514,12 @@ contract Deploy is Script {
 forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --skip-simulation
 ```
 
-**Cek:** output memuat `PIXEL_MARKET_ADDRESS = 0x…` dan `PIXEL_MARKET_DEPLOY_BLOCK = …`. **Catat keduanya** (dipakai
-di langkah 2), lalu isi `PIXEL_MARKET=` di `foundry/.env` dengan alamatnya.
+**Sesudah:** kontrak ada di Sepolia. Alamat dan blok punyamu akan berbeda.
+
+![Deploy berhasil](docs/live-coding/a4-sesudah.png)
+
+**Catat** `PIXEL_MARKET_ADDRESS` dan `PIXEL_MARKET_DEPLOY_BLOCK` (dipakai di langkah 2), lalu isi `PIXEL_MARKET=` di
+`foundry/.env` dengan alamatnya.
 
 **Jelaskan:** semua yang ada di antara `vm.startBroadcast` dan `vm.stopBroadcast` dikirim sebagai transaksi sungguhan.
 `--skip-simulation` perlu karena perkiraan gas lokal Forge terlalu kecil untuk Sepolia.
@@ -518,7 +558,7 @@ Langkah ini **hanya membaca**, tidak ada file yang diubah. Setup ini sudah dipel
 | `src/components/wallet-button.jsx` | tombol Connect Wallet dari RainbowKit |
 | `src/components/market-context.jsx` | menyambungkan `usePixelMarket()` ke semua tombol & tampilan |
 
-**Hasil di UI:** klik **Connect Wallet**. Modal RainbowKit sudah berfungsi.
+**Cek:** klik **Connect Wallet**. Modal RainbowKit sudah berfungsi.
 
 ![Modal Connect Wallet](docs/live-coding/01-connect.png)
 
@@ -527,6 +567,13 @@ Langkah ini **hanya membaca**, tidak ada file yang diubah. Setup ini sudah dipel
 ## 2. ABI: alamat & daftar fungsi kontrak
 
 ### Langkah 2.1
+
+**Sebelum:** kotak koleksi menulis `Contract not set`. Frontend belum tahu **di mana** kontraknya dan **fungsi apa**
+saja yang ada, karena `src/abi.js` masih kosong.
+
+![Contract not set](docs/live-coding/21-sebelum.png)
+
+**Yang harus kita lakukan:** isi alamat kontrak, blok deploy, dan ABI-nya.
 
 > ✏️ **UBAH FILE:** `src/abi.js`
 
@@ -561,18 +608,26 @@ export const pixelMarketAbi = parseAbi([
 
 Kalau kamu men-deploy sendiri di langkah A4, ganti alamat dan blok deploy dengan angka yang kamu catat.
 
+**Sesudah:** alamat kontrak tampil (bisa diklik ke Etherscan). NFT belum muncul, karena belum ada yang **membaca**
+kontraknya: itu langkah 3.
+
+![Alamat kontrak tampil](docs/live-coding/21-sesudah.png)
+
 **Jelaskan:** **ABI** = daftar fungsi dan event kontrak, supaya frontend tahu cara memanggilnya. Dengan `parseAbi`,
 ABI ditulis **seperti di Solidity**. Nama dan tipenya harus sama persis dengan kontrak.
-
-**Hasil di UI:** kotak koleksi sekarang menampilkan alamat kontrak (sebelumnya `not set`).
-
-![Alamat kontrak tampil](docs/live-coding/02-abi.png)
 
 ---
 
 ## 3. Read from Smart Contract
 
 ### Langkah 3.1
+
+**Sebelum:** daftar NFT kosong (`Nothing has been minted yet`), padahal di kontrak sudah ada NFT. Ini karena
+`usePixelMarket()` masih mengembalikan `nfts: []`.
+
+![Daftar NFT kosong](docs/live-coding/31-sebelum.png)
+
+**Yang harus kita lakukan:** baca `semuaNft()`, `MINT_PRICE`, dan `MAX_SUPPLY` dari kontrak dengan `useReadContract`.
 
 > ✏️ **UBAH FILE:** `src/lib/pixel-market.js` (versi 1: read)
 
@@ -614,13 +669,13 @@ export function usePixelMarket() {
 **Yang baru:** import `useReadContract`, konstanta `kontrak`, tiga `useReadContract` di bagian *Read*, dan
 `nfts`, `loading`, `error`, `mintPrice`, `maxSupply` di `return`.
 
+**Sesudah:** NFT muncul lengkap dengan gambar, nama, pemilik, dan harga.
+
+![NFT tampil](docs/live-coding/31-sesudah.png)
+
 **Jelaskan:**
 - `useReadContract` ≈ `cast call`: membaca fungsi `view`. Hasilnya ada di `data`, awalnya `undefined` (`?? []` = pakai `[]` dulu).
 - `semuaNft()` mengembalikan objek `{ id, pemilik, harga, uri }`. Nama dan gambar NFT diambil tampilan dari `uri`.
-
-**Hasil di UI:** NFT muncul lengkap dengan gambar, nama, pemilik, dan harga.
-
-![NFT tampil](docs/live-coding/03-read.png)
 
 **Demo gagal:** ubah `"semuaNft"` menjadi `"semuaNFT"`. Muncul `Couldn't read the Pixel Market contract on Sepolia.`,
 dan di Console (F12): `Function "semuaNFT" not found on ABI.` Kembalikan.
@@ -630,6 +685,13 @@ dan di Console (F12): `Function "semuaNFT" not found on ABI.` Kembalikan.
 ## 4. Membaca event: halaman History
 
 ### Langkah 4.1
+
+**Sebelum:** NFT sudah tampil, tetapi History masih `No activity yet.` Mint dan listing tadi tercatat sebagai
+**event** di blockchain, dan event belum kita baca (`history: []`).
+
+![History kosong](docs/live-coding/41-sebelum.png)
+
+**Yang harus kita lakukan:** ambil semua event kontrak sejak blok deploy dengan `getContractEvents`.
 
 > ✏️ **UBAH FILE:** `src/lib/pixel-market.js` (versi 2: event)
 
@@ -693,16 +755,16 @@ export function usePixelMarket() {
 **Yang baru:** import `useQuery` dan `usePublicClient`, fungsi `muatRiwayat`, dua baris di bagian *Event*, dan
 `history` di `return`.
 
+**Sesudah:** tabel History terisi, yang terbaru di atas.
+
+![History terisi](docs/live-coding/41-sesudah.png)
+
 **Jelaskan:**
 - `getContractEvents` mengambil event kontrak di rentang blok tertentu. Setiap event punya `eventName`, `args`, dan
   `blockTimestamp`.
 - RPC hanya mengizinkan **10.000 blok** per request, jadi kita ambil per 10.000 blok, mulai dari blok deploy
   (sama seperti materi 7 di Celengan).
 - `useQuery` menjalankan `muatRiwayat`, menyimpan hasilnya di `data`, dan bisa diulang dengan `refetch()`.
-
-**Hasil di UI:** tabel **History** terisi, yang terbaru di atas.
-
-![History terisi](docs/live-coding/04-event.png)
 
 **Demo gagal:** kosongkan `NEXT_PUBLIC_RPC_URL=` di `.env.local`, restart `npm run dev`. History kosong, dan Console
 menunjukkan error dari `11155111.rpc.thirdweb.com` (RPC bawaan Wagmi, maks. 1.000 blok). Kembalikan, lalu restart.
@@ -712,6 +774,15 @@ menunjukkan error dari `11155111.rpc.thirdweb.com` (RPC bawaan Wagmi, maks. 1.00
 ## 5. Write to Smart Contract
 
 ### Langkah 5.1
+
+**Sebelum:** connect wallet, buka `/mint`, klik **Mint NFT**. Muncul
+`Not connected to the smart contract yet. Follow LIVE_CODING.md.`, karena `mint`, `list`, `cancel`, dan `buy`
+masih memanggil `belumSiap`. Tombol Buy, List for sale, dan Cancel listing juga sama.
+
+![Mint belum jalan](docs/live-coding/51-sebelum.png)
+
+**Yang harus kita lakukan:** kirim transaksi ke kontrak dengan `useWriteContract`, lalu baca ulang data setelah
+transaksinya masuk blok.
 
 > ✏️ **UBAH FILE:** `src/lib/pixel-market.js` (versi akhir: write)
 
@@ -786,6 +857,18 @@ export function usePixelMarket() {
 **Yang baru:** import `useAccount` dan `useWriteContract`, bagian *Write* (fungsi `kirim`), dan `mint`, `list`,
 `cancel`, `buy` di `return`. Fungsi `belumSiap` dihapus.
 
+**Sesudah:** klik **Mint NFT** → setujui di MetaMask. NFT baru langsung muncul di kanan.
+
+![Mint berhasil](docs/live-coding/51-sesudah-mint.png)
+
+Pindah ke **akun kedua**, buka NFT yang dijual → **Buy now** → setujui. Pemiliknya berganti menjadi **You**.
+
+![Buy berhasil](docs/live-coding/51-sesudah-buy.png)
+
+History juga langsung mencatat **Minted** dan **Sale**, karena `kirim` memanggil `riwayat.refetch()`.
+
+![History setelah mint dan buy](docs/live-coding/51-sesudah-history.png)
+
 **Jelaskan** isi `kirim`:
 1. `simulateContract`: coba dulu tanpa mengirim (gratis). Kalau `require` menolak, error muncul sebelum MetaMask terbuka.
 2. `writeContractAsync` ≈ `cast send`: MetaMask terbuka, pengguna setuju, kita dapat **hash** transaksi.
@@ -794,17 +877,8 @@ export function usePixelMarket() {
 
 `value` = ETH yang ikut dikirim (wei): `mint` membayar `mintPrice`, `buy` membayar harga NFT.
 
-**Hasil di UI:** tombol-tombol sekarang benar-benar mengirim transaksi.
-
-![Detail NFT dengan tombol Buy](docs/live-coding/05-write-modal.png)
-
-![Halaman Mint](docs/live-coding/05-write-mint.png)
-
-**Cek** (connect wallet dulu):
-1. `/mint` → **Mint NFT** → setujui. NFT baru muncul, History mencatat **Minted**.
-2. Buka NFT itu → **List for sale** → `0.001` → setujui. History mencatat **Listed**.
-3. **Cancel listing** → setujui.
-4. List lagi, pindah ke **akun kedua** → **Buy** → setujui. Pemiliknya berganti, History mencatat **Sale**.
+**Cek juga:** buka NFT milikmu → **List for sale** → `0.001` → setujui (History: **Listed**), lalu
+**Cancel listing** → setujui.
 
 **Demo gagal:** ubah `kirim("mint", [], mintPrice.data)` menjadi `kirim("mint", [], 1n)`, lalu klik **Mint NFT**.
 Langsung muncul `Wrong payment` tanpa MetaMask terbuka (ditolak oleh `simulateContract`). Kembalikan.
