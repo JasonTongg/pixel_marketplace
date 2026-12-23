@@ -26,7 +26,16 @@ Setiap langkah yang membuat atau mengubah file selalu berurutan seperti ini:
 
    > 🆕 **FILE BARU:** buat file baru di path itu, lalu salin seluruh isinya.
 
-   > ✏️ **UBAH FILE:** file sudah ada. Hapus **semua** isinya, lalu ganti dengan kode di bawahnya.
+   > ✏️ **UBAH FILE:** file sudah ada. Kodenya ditampilkan sebagai *diff*:
+
+   ```diff
+     baris tanpa tanda = sudah ada sebelumnya, biarkan
+   - baris merah bertanda - = hapus
+   + baris hijau bertanda + = tambahkan
+   ```
+
+   Di bawah diff selalu ada **📋 Kode lengkap** (klik untuk membuka): isi file utuh tanpa tanda `+`/`-`.
+   Kalau tidak mau mengetik satu per satu, hapus semua isi file lalu salin kode lengkap itu.
 
 3. **Sesudah:** hasilnya (dengan screenshot).
 
@@ -121,6 +130,133 @@ forge build
 **Yang harus kita lakukan:** tulis kontraknya: NFT (ERC721) yang bisa di-mint, di-list, di-cancel, dan dibeli.
 
 > ✏️ **UBAH FILE:** `foundry/src/PixelMarket.sol`
+
+```diff
+  // SPDX-License-Identifier: MIT
+  pragma solidity ^0.8.27;
+
+- // BELUM DISETUP: ditulis di langkah A2 (lihat LIVE_CODING.md).
+- //
+- // Yang kita buat: PixelMarket, kontrak NFT (ERC-721) sekaligus marketplace-nya.
+- // Koleksinya 100 NFT. Metadata & gambarnya sudah ada di IPFS, kontrak cukup menyimpan link foldernya (BASE_URI).
+- //
+- // Data yang disimpan kontrak:
+- // - totalSupply : jumlah NFT yang sudah di-mint (sekaligus nomor NFT berikutnya)
+- // - harga[id]   : harga jual NFT dalam wei, 0 = tidak dijual
+- // - kas         : wallet yang men-deploy, menerima uang mint
+- //
+- // Fungsi:
+- // - mint()            bayar tepat 0.0001 ETH, dapat NFT berikutnya (#0, #1, …). Maksimal 100 NFT.
+- // - list(id, harga)   pemilik memasang harga jual (atau mengganti harga)
+- // - cancelListing(id) pemilik membatalkan penjualan
+- // - buy(id)           bayar tepat sebesar harga: NFT pindah ke pembeli, ETH langsung ke penjual
+- // - tokenURI(id)      link metadata NFT di IPFS, misalnya ipfs://<cid>/7.json
+- // - semuaNft()        semua NFT sekaligus (id, pemilik, harga, uri), dibaca frontend
+- //
+- // Event (dibaca frontend untuk halaman History): Minted, Listed, Cancelled, Sold
+- // Kalau aturan dilanggar, transaksi dibatalkan dengan require, misalnya "Wrong payment" atau "Not the owner".
++ import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
++ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
++
++ // PixelMarket: koleksi NFT (ERC-721) sekaligus marketplace-nya.
++ contract PixelMarket is ERC721 {
++     uint256 public constant MINT_PRICE = 0.0001 ether; // harga mint
++     uint256 public constant MAX_SUPPLY = 100; // jumlah NFT maksimal
++     string public constant BASE_URI = "ipfs://bafybeieioggiw73anocoqcq6qprhcqyunje2pmqlaumtjuo6dxx7iqjbrq/";
++
++     address public kas; // wallet yang men-deploy, menerima uang mint
++     uint256 public totalSupply; // jumlah NFT yang sudah di-mint
++     mapping(uint256 => uint256) public harga; // harga jual dalam wei, 0 = tidak dijual
++
++     // Data satu NFT, dipakai oleh semuaNft()
++     struct Nft {
++         uint256 id;
++         address pemilik;
++         uint256 harga;
++         string uri;
++     }
++
++     event Minted(address indexed ke, uint256 indexed id);
++     event Listed(uint256 indexed id, uint256 harga);
++     event Cancelled(uint256 indexed id);
++     event Sold(uint256 indexed id, address dari, address ke, uint256 harga);
++
++     constructor() ERC721("Pixel Market", "PIXEL") {
++         kas = msg.sender;
++     }
++
++     // Bayar tepat MINT_PRICE, dapat NFT berikutnya: #0, #1, #2, ...
++     function mint() external payable {
++         require(totalSupply < MAX_SUPPLY, "Sold out");
++         require(msg.value == MINT_PRICE, "Wrong payment");
++
++         uint256 id = totalSupply;
++         totalSupply++;
++         _mint(msg.sender, id);
++         emit Minted(msg.sender, id);
++
++         (bool ok,) = kas.call{value: msg.value}(""); // teruskan uang mint ke kas
++         require(ok, "Payment failed");
++     }
++
++     // Pemilik memasang harga jual (atau mengganti harganya)
++     function list(uint256 id, uint256 hargaBaru) external {
++         require(ownerOf(id) == msg.sender, "Not the owner");
++         require(hargaBaru > 0, "Price must be above 0");
++
++         harga[id] = hargaBaru;
++         emit Listed(id, hargaBaru);
++     }
++
++     // Pemilik membatalkan penjualan
++     function cancelListing(uint256 id) external {
++         require(ownerOf(id) == msg.sender, "Not the owner");
++         require(harga[id] > 0, "Not for sale");
++
++         harga[id] = 0;
++         emit Cancelled(id);
++     }
++
++     // Bayar tepat sebesar harga: NFT pindah ke pembeli, ETH langsung ke penjual
++     function buy(uint256 id) external payable {
++         uint256 hargaJual = harga[id];
++         address penjual = ownerOf(id);
++         require(hargaJual > 0, "Not for sale");
++         require(msg.value == hargaJual, "Wrong payment");
++         require(penjual != msg.sender, "You already own this NFT");
++
++         _transfer(penjual, msg.sender, id); // harga[id] ikut jadi 0 (lihat _update)
++         emit Sold(id, penjual, msg.sender, hargaJual);
++
++         (bool ok,) = penjual.call{value: hargaJual}(""); // bayar penjual
++         require(ok, "Payment failed");
++     }
++
++     // Link metadata NFT di IPFS, misalnya ipfs://<cid>/7.json
++     function tokenURI(uint256 id) public view override returns (string memory) {
++         _requireOwned(id); // error kalau NFT #id belum di-mint
++         return string.concat(BASE_URI, Strings.toString(id), ".json");
++     }
++
++     // Semua NFT sekaligus, supaya frontend cukup membaca satu fungsi
++     function semuaNft() external view returns (Nft[] memory daftar) {
++         daftar = new Nft[](totalSupply);
++         for (uint256 id = 0; id < totalSupply; id++) {
++             daftar[id] = Nft({id: id, pemilik: ownerOf(id), harga: harga[id], uri: tokenURI(id)});
++         }
++     }
++
++     // Dipanggil ERC721 setiap kali NFT pindah pemilik (mint, buy, atau transfer biasa).
++     // Kita hapus harganya, supaya pemilik baru tidak terikat harga dari pemilik lama.
++     function _update(address to, uint256 id, address auth) internal override returns (address) {
++         harga[id] = 0;
++         return super._update(to, id, auth);
++     }
++ }
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
 
 ```solidity
 // SPDX-License-Identifier: MIT
@@ -226,6 +362,8 @@ contract PixelMarket is ERC721 {
 }
 ```
 
+</details>
+
 **Jalankan:** `forge build`
 
 **Sesudah:** kontrak berhasil dikompilasi.
@@ -251,6 +389,169 @@ contract PixelMarket is ERC721 {
 **Yang harus kita lakukan:** tulis test untuk setiap fungsi, termasuk kasus yang harus gagal.
 
 > ✏️ **UBAH FILE:** `foundry/test/PixelMarket.t.sol`
+
+```diff
+  // SPDX-License-Identifier: MIT
+  pragma solidity ^0.8.27;
+
+- // BELUM DISETUP: test untuk PixelMarket ditulis di langkah A3 (lihat LIVE_CODING.md).
++ import {Test} from "forge-std/Test.sol";
++ import {PixelMarket} from "../src/PixelMarket.sol";
++
++ contract PixelMarketTest is Test {
++     PixelMarket market;
++     address kas = makeAddr("kas"); // yang men-deploy
++     address alice = makeAddr("alice");
++     address bob = makeAddr("bob");
++
++     uint256 constant HARGA = 0.01 ether;
++
++     // Dijalankan sebelum SETIAP test
++     function setUp() public {
++         vm.prank(kas);
++         market = new PixelMarket();
++         vm.deal(alice, 1 ether);
++         vm.deal(bob, 1 ether);
++     }
++
++     // Alice mint NFT #0, lalu memasang harga HARGA
++     function mintDanListOlehAlice() internal {
++         vm.prank(alice);
++         market.mint{value: 0.0001 ether}();
++         vm.prank(alice);
++         market.list(0, HARGA);
++     }
++
++     // ---------- mint ----------
++
++     function test_Mint() public {
++         vm.prank(alice);
++         market.mint{value: 0.0001 ether}();
++
++         assertEq(market.ownerOf(0), alice);
++         assertEq(market.totalSupply(), 1);
++         assertEq(kas.balance, 0.0001 ether); // uang mint masuk ke kas
++         assertEq(market.tokenURI(0), string.concat(market.BASE_URI(), "0.json"));
++     }
++
++     function test_MintWrongPayment() public {
++         vm.prank(alice);
++         vm.expectRevert("Wrong payment");
++         market.mint{value: 0.0002 ether}();
++     }
++
++     function test_MintSoldOut() public {
++         vm.deal(alice, 1 ether);
++         for (uint256 i = 0; i < 100; i++) {
++             vm.prank(alice);
++             market.mint{value: 0.0001 ether}();
++         }
++
++         vm.prank(alice);
++         vm.expectRevert("Sold out");
++         market.mint{value: 0.0001 ether}();
++     }
++
++     // ---------- list & cancel ----------
++
++     function test_List() public {
++         mintDanListOlehAlice();
++         assertEq(market.harga(0), HARGA);
++     }
++
++     function test_ListNotOwner() public {
++         mintDanListOlehAlice();
++
++         vm.prank(bob);
++         vm.expectRevert("Not the owner");
++         market.list(0, 1 ether);
++     }
++
++     function test_CancelListing() public {
++         mintDanListOlehAlice();
++
++         vm.prank(alice);
++         market.cancelListing(0);
++         assertEq(market.harga(0), 0);
++     }
++
++     // ---------- buy ----------
++
++     function test_Buy() public {
++         mintDanListOlehAlice();
++         uint256 saldoAliceAwal = alice.balance;
++
++         vm.prank(bob);
++         market.buy{value: HARGA}(0);
++
++         assertEq(market.ownerOf(0), bob); // NFT pindah ke Bob
++         assertEq(alice.balance, saldoAliceAwal + HARGA); // Alice menerima ETH
++         assertEq(market.harga(0), 0); // tidak dijual lagi
++     }
++
++     function test_BuyWrongPayment() public {
++         mintDanListOlehAlice();
++
++         vm.prank(bob);
++         vm.expectRevert("Wrong payment");
++         market.buy{value: 0.001 ether}(0);
++     }
++
++     function test_BuyNotForSale() public {
++         vm.prank(alice);
++         market.mint{value: 0.0001 ether}();
++
++         vm.prank(bob);
++         vm.expectRevert("Not for sale");
++         market.buy{value: HARGA}(0);
++     }
++
++     function test_BuyOwnNft() public {
++         mintDanListOlehAlice();
++
++         vm.prank(alice);
++         vm.expectRevert("You already own this NFT");
++         market.buy{value: HARGA}(0);
++     }
++
++     // NFT yang dipindahkan lewat transfer biasa otomatis tidak dijual lagi (_update)
++     function test_TransferClearsPrice() public {
++         mintDanListOlehAlice();
++
++         vm.prank(alice);
++         market.transferFrom(alice, bob, 0);
++         assertEq(market.harga(0), 0);
++     }
++
++     // ---------- semuaNft & event ----------
++
++     function test_SemuaNft() public {
++         mintDanListOlehAlice();
++         vm.prank(bob);
++         market.mint{value: 0.0001 ether}();
++
++         PixelMarket.Nft[] memory daftar = market.semuaNft();
++         assertEq(daftar.length, 2);
++         assertEq(daftar[0].pemilik, alice);
++         assertEq(daftar[0].harga, HARGA);
++         assertEq(daftar[1].pemilik, bob);
++         assertEq(daftar[1].harga, 0);
++     }
++
++     function test_EmitSold() public {
++         mintDanListOlehAlice();
++
++         vm.expectEmit();
++         emit PixelMarket.Sold(0, alice, bob, HARGA);
++
++         vm.prank(bob);
++         market.buy{value: HARGA}(0);
++     }
++ }
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
 
 ```solidity
 // SPDX-License-Identifier: MIT
@@ -411,6 +712,8 @@ contract PixelMarketTest is Test {
 }
 ```
 
+</details>
+
 **Jalankan:** `forge test`
 
 **Sesudah:** 13 test lulus.
@@ -449,6 +752,29 @@ PRIVATE_KEY=0x<private key akun testnet>
 
 > ✏️ **UBAH FILE:** `foundry/script/Deploy.s.sol`
 
+```diff
+  // SPDX-License-Identifier: MIT
+  pragma solidity ^0.8.27;
+
+- // BELUM DISETUP: script deploy ditulis di langkah A4 (lihat LIVE_CODING.md).
++ import {Script, console} from "forge-std/Script.sol";
++ import {PixelMarket} from "../src/PixelMarket.sol";
++
++ contract Deploy is Script {
++     function run() external {
++         vm.startBroadcast(vm.envUint("PRIVATE_KEY"));
++         PixelMarket market = new PixelMarket();
++         vm.stopBroadcast();
++
++         console.log("PIXEL_MARKET_ADDRESS =", address(market));
++         console.log("PIXEL_MARKET_DEPLOY_BLOCK =", block.number);
++     }
++ }
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
+
 ```solidity
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
@@ -467,6 +793,8 @@ contract Deploy is Script {
     }
 }
 ```
+
+</details>
 
 **Jalankan:**
 ```bash
@@ -555,6 +883,39 @@ export const config = getDefaultConfig({
 
 > ✏️ **UBAH FILE:** `src/app/providers.jsx`
 
+```diff
+  "use client";
+
+- // BELUM DISETUP: langkah 1.1 di LIVE_CODING.md.
+- // Nanti aplikasi dibungkus WagmiProvider → QueryClientProvider → RainbowKitProvider.
++ import "@rainbow-me/rainbowkit/styles.css";
++ import { lightTheme, RainbowKitProvider } from "@rainbow-me/rainbowkit";
++ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++ import { WagmiProvider } from "wagmi";
+  import { MarketProvider } from "@/components/market-context";
++ import { config } from "@/wagmi";
+
++ const queryClient = new QueryClient(); // cache data untuk TanStack Query
++ const theme = lightTheme({ accentColor: "#1b1b1f" }); // tombol RainbowKit hitam, sesuai desain
++
++ // Urutan dari luar ke dalam: Wagmi → TanStack Query → RainbowKit → data marketplace
+  export function Providers({ children }) {
+-   return <MarketProvider>{children}</MarketProvider>;
++   return (
++     <WagmiProvider config={config}>
++       <QueryClientProvider client={queryClient}>
++         <RainbowKitProvider theme={theme}>
++           <MarketProvider>{children}</MarketProvider>
++         </RainbowKitProvider>
++       </QueryClientProvider>
++     </WagmiProvider>
++   );
+  }
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
+
 ```jsx
 "use client";
 
@@ -582,9 +943,41 @@ export function Providers({ children }) {
 }
 ```
 
+</details>
+
 **(4)**
 
 > ✏️ **UBAH FILE:** `src/components/wallet-button.jsx`
+
+```diff
+  "use client";
+
+- // BELUM DISETUP: langkah 1.1 di LIVE_CODING.md.
+- // Nanti diganti dengan tombol Connect Wallet dari RainbowKit.
++ import { ConnectButton } from "@rainbow-me/rainbowkit";
++
++ // Tombol Connect Wallet dari RainbowKit. compact = versi kecil untuk header di HP.
+  export function WalletButton({ compact = false }) {
+    return (
+-     <button
+-       type="button"
+-       disabled
+-       className="h-10 rounded-xl border border-dashed border-line-strong px-4 text-sm font-semibold text-muted"
+-     >
+-       {compact ? "Wallet" : "Wallet not set up"}
+-     </button>
++     <ConnectButton
++       label={compact ? "Connect" : "Connect Wallet"}
++       chainStatus="icon"
++       showBalance={!compact}
++       accountStatus={compact ? "avatar" : "full"}
++     />
+    );
+  }
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
 
 ```jsx
 "use client";
@@ -603,6 +996,8 @@ export function WalletButton({ compact = false }) {
   );
 }
 ```
+
+</details>
 
 Hentikan `npm run dev` (Ctrl+C), lalu jalankan lagi supaya `.env.local` terbaca.
 
@@ -637,6 +1032,132 @@ Kembalikan Project ID-nya, lalu restart.
 `usePixelMarket()`, lalu bagikan ke semua tampilan.
 
 > ✏️ **UBAH FILE:** `src/components/market-context.jsx`
+
+```diff
+  "use client";
+
+- // BELUM DISETUP: langkah 1.2 di LIVE_CODING.md.
+- // Nanti file ini menyambungkan wallet dan usePixelMarket() ke semua tampilan.
+- // Sementara: belum ada wallet dan belum ada data, hanya state tampilan (pencarian, tab, NFT yang dibuka).
++ import { useConnectModal } from "@rainbow-me/rainbowkit";
+  import { createContext, useContext, useState } from "react";
++ import { useAccount } from "wagmi";
++ import { ipfsToHttp, useMetadata } from "@/lib/metadata";
++ import { usePixelMarket } from "@/lib/pixel-market";
+
+  const MarketContext = createContext(null);
+
+- async function belumSiap() {
+-   throw new Error("Not set up yet. Follow LIVE_CODING.md.");
++ // One contract event → one row of the History table
++ function toHistoryRow(log) {
++   const { eventName, args } = log;
++   const row = {
++     key: `${log.transactionHash}-${log.logIndex}`,
++     tokenId: args.id,
++     timestamp: Number(log.blockTimestamp),
++   };
++
++   if (eventName === "Minted") return { ...row, type: "Minted", to: args.ke };
++   if (eventName === "Listed") return { ...row, type: "Listed", price: args.harga };
++   if (eventName === "Cancelled") return { ...row, type: "Cancelled" };
++   return { ...row, type: "Sale", from: args.dari, to: args.ke, price: args.harga };
+  }
+
++ // Shares the data from usePixelMarket() (src/lib/pixel-market.js) with every component.
++ // It adds what the UI needs on top: metadata from IPFS, History rows and the creator of each NFT.
+  export function MarketProvider({ children }) {
++   const market = usePixelMarket();
++   const { address } = useAccount();
++   const { openConnectModal } = useConnectModal();
++   const metadata = useMetadata(market.nfts.map((nft) => nft.uri));
++   const history = market.history.map(toHistoryRow);
++
+    const [query, setQuery] = useState("");
+    const [view, setView] = useState("all");
+    const [selectedId, select] = useState(null);
+    const [lastMintedId, setLastMintedId] = useState(null);
+
++   const items = market.nfts
++     .map((nft) => {
++       const info = metadata[nft.uri];
++       const minted = history.find((row) => row.type === "Minted" && row.tokenId === nft.id);
++
++       return {
++         id: nft.id,
++         owner: nft.pemilik,
++         price: nft.harga > 0n ? nft.harga : null,
++         creator: minted?.to,
++         name: info?.name ?? `Pixel #${nft.id}`,
++         description: info?.description ?? "",
++         category: info?.attributes?.find((attribute) => attribute.trait_type === "Category")?.value ?? "",
++         image: info?.image ? ipfsToHttp(info.image) : undefined,
++         loading: info === undefined,
++       };
++     })
++     .reverse(); // newest first
++
++   // Mint, then (optionally) list the new NFT right away
++   async function mint(listPrice) {
++     const id = BigInt(market.nfts.length);
++     await market.mint();
++     if (listPrice) await market.list(id, listPrice);
++     return id;
++   }
++
+    return (
+      <MarketContext.Provider
+        value={{
+-         me: undefined,
+-         openConnectModal: undefined,
+-         loading: false,
+-         error: undefined,
+-         items: [],
+-         history: [],
+-         nextTokenId: 0n,
+-         maxSupply: null,
+-         mintPrice: null,
+-         mint: belumSiap,
+-         buy: belumSiap,
+-         list: belumSiap,
+-         cancel: belumSiap,
++         me: address,
++         openConnectModal,
++         loading: market.loading,
++         error: market.error ? "Couldn't read the Pixel Market contract on Sepolia." : undefined,
++         items,
++         history,
++         nextTokenId: BigInt(market.nfts.length),
++         maxSupply: market.maxSupply ?? null,
++         mintPrice: market.mintPrice ?? null,
++         mint,
++         buy: (nft) => market.buy(nft.id, nft.price),
++         list: (nft, harga) => market.list(nft.id, harga),
++         cancel: (nft) => market.cancel(nft.id),
+          query,
+          setQuery,
+          view,
+          setView,
+          selectedId,
+          select,
+          lastMintedId,
+          setLastMintedId,
+        }}
+      >
+        {children}
+      </MarketContext.Provider>
+    );
+  }
+
+  export function useMarket() {
+    const ctx = useContext(MarketContext);
+    if (!ctx) throw new Error("useMarket must be used inside <MarketProvider>");
+    return ctx;
+  }
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
 
 ```jsx
 "use client";
@@ -743,6 +1264,8 @@ export function useMarket() {
 }
 ```
 
+</details>
+
 **Jelaskan:**
 - `createContext` + `MarketContext.Provider`: data disiapkan sekali, lalu semua tampilan membacanya dengan `useMarket()`.
 - `useAccount()` → `address` = wallet yang tersambung (`me`). `useConnectModal()` → `openConnectModal`, supaya tombol
@@ -796,6 +1319,24 @@ Kalau kamu melewati Bagian A (kontraknya belum ditulis), ambil file jadinya dari
 
 > ✏️ **UBAH FILE:** `src/abi.js`
 
+```diff
+- // BELUM DISETUP: langkah 2.1 mengisi alamat kontrak, blok deploy, dan ABI (lihat LIVE_CODING.md).
+- export const PIXEL_MARKET_ADDRESS = "";
+- export const PIXEL_MARKET_DEPLOY_BLOCK = 0n;
+- export const pixelMarketAbi = [];
++ import abiDariFoundry from "./PixelMarket.json";
++
++ // Alamat & blok deploy kontrak PixelMarket di Sepolia (hasil langkah A4).
++ export const PIXEL_MARKET_ADDRESS = "0xEF38140Dae4b9956F484401D9f6CC28112C2CDD8"; // ← ganti dengan alamat hasil deploy Anda
++ export const PIXEL_MARKET_DEPLOY_BLOCK = 12393739n; // ← ganti dengan blok deploy Anda
++
++ // ABI: daftar semua fungsi & event kontrak, diambil dari hasil compile Foundry (src/PixelMarket.json).
++ export const pixelMarketAbi = abiDariFoundry;
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
+
 ```js
 import abiDariFoundry from "./PixelMarket.json";
 
@@ -806,6 +1347,8 @@ export const PIXEL_MARKET_DEPLOY_BLOCK = 12393739n; // ← ganti dengan blok dep
 // ABI: daftar semua fungsi & event kontrak, diambil dari hasil compile Foundry (src/PixelMarket.json).
 export const pixelMarketAbi = abiDariFoundry;
 ```
+
+</details>
 
 Kalau kamu men-deploy sendiri di langkah A4, ganti alamat dan blok deploy dengan angka yang kamu catat.
 
@@ -834,6 +1377,54 @@ kontraknya: itu langkah 3.
 **Yang harus kita lakukan:** baca `semuaNft()`, `MINT_PRICE`, dan `MAX_SUPPLY` dari kontrak dengan `useReadContract`.
 
 > ✏️ **UBAH FILE:** `src/lib/pixel-market.js` (versi 1: read)
+
+```diff
+  "use client";
+
+- // BELUM DISETUP: fungsi integrasi smart contract ditulis di file ini (lihat LIVE_CODING.md langkah 3–5).
+- // Tampilan sudah memakai semua yang dikembalikan usePixelMarket(). Untuk sekarang datanya kosong,
+- // jadi halaman menampilkan marketplace tanpa NFT.
++ import { useReadContract } from "wagmi";
++ import { sepolia } from "wagmi/chains";
++ import { PIXEL_MARKET_ADDRESS, pixelMarketAbi } from "@/abi";
++
++ // Dipakai di setiap read & write: alamat kontrak, ABI, dan jaringannya.
++ const kontrak = { address: PIXEL_MARKET_ADDRESS, abi: pixelMarketAbi, chainId: sepolia.id };
+
+  async function belumSiap() {
+    throw new Error("Not connected to the smart contract yet. Follow LIVE_CODING.md.");
+  }
+
+  export function usePixelMarket() {
++   // Read: data dari kontrak
++   const nfts = useReadContract({ ...kontrak, functionName: "semuaNft" });
++   const mintPrice = useReadContract({ ...kontrak, functionName: "MINT_PRICE" });
++   const maxSupply = useReadContract({ ...kontrak, functionName: "MAX_SUPPLY" });
++
+    return {
+-     nfts: [], // langkah 3 (read): semua NFT dari kontrak
+-     loading: false,
+-     error: null,
+-     mintPrice: undefined,
+-     maxSupply: undefined,
+-     history: [], // langkah 4 (event): riwayat dari event kontrak
+-     mint: belumSiap, // langkah 5 (write): kirim transaksi
++     nfts: nfts.data ?? [],
++     loading: nfts.isLoading,
++     error: nfts.error,
++     mintPrice: mintPrice.data,
++     maxSupply: maxSupply.data,
++     history: [],
++     mint: belumSiap,
+      list: belumSiap,
+      cancel: belumSiap,
+      buy: belumSiap,
+    };
+  }
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
 
 ```js
 "use client";
@@ -870,6 +1461,8 @@ export function usePixelMarket() {
 }
 ```
 
+</details>
+
 **Yang baru:** import `useReadContract`, konstanta `kontrak`, tiga `useReadContract` di bagian *Read*, dan
 `nfts`, `loading`, `error`, `mintPrice`, `maxSupply` di `return`.
 
@@ -898,6 +1491,73 @@ dan di Console (F12): `Function "semuaNFT" not found on ABI.` Kembalikan.
 **Yang harus kita lakukan:** ambil semua event kontrak sejak blok deploy dengan `getContractEvents`.
 
 > ✏️ **UBAH FILE:** `src/lib/pixel-market.js` (versi 2: event)
+
+```diff
+  "use client";
+
+- import { useReadContract } from "wagmi";
++ import { useQuery } from "@tanstack/react-query";
++ import { usePublicClient, useReadContract } from "wagmi";
+  import { sepolia } from "wagmi/chains";
+- import { PIXEL_MARKET_ADDRESS, pixelMarketAbi } from "@/abi";
++ import { PIXEL_MARKET_ADDRESS, PIXEL_MARKET_DEPLOY_BLOCK, pixelMarketAbi } from "@/abi";
+
+  // Dipakai di setiap read & write: alamat kontrak, ABI, dan jaringannya.
+  const kontrak = { address: PIXEL_MARKET_ADDRESS, abi: pixelMarketAbi, chainId: sepolia.id };
++
++ // Event milik PixelMarket. ABI dari Foundry juga berisi event bawaan ERC721 (Transfer, Approval) yang tidak kita tampilkan.
++ const EVENT_KITA = ["Minted", "Listed", "Cancelled", "Sold"];
++
++ // Ambil semua event kontrak dari blok deploy sampai blok terakhir.
++ async function muatRiwayat(publicClient) {
++   const blokTerakhir = await publicClient.getBlockNumber();
++   let semua = [];
++
++   // RPC hanya mengizinkan 10.000 blok per request, jadi kita ambil per 10.000 blok.
++   for (let awal = PIXEL_MARKET_DEPLOY_BLOCK; awal <= blokTerakhir; awal += 10000n) {
++     let akhir = awal + 9999n;
++     if (akhir > blokTerakhir) akhir = blokTerakhir;
++
++     const logs = await publicClient.getContractEvents({ ...kontrak, fromBlock: awal, toBlock: akhir });
++     semua = [...semua, ...logs.filter((log) => EVENT_KITA.includes(log.eventName))];
++   }
++
++   return semua.reverse(); // terbaru di atas
++ }
+
+  async function belumSiap() {
+    throw new Error("Not connected to the smart contract yet. Follow LIVE_CODING.md.");
+  }
+
+  export function usePixelMarket() {
+    // Read: data dari kontrak
+    const nfts = useReadContract({ ...kontrak, functionName: "semuaNft" });
+    const mintPrice = useReadContract({ ...kontrak, functionName: "MINT_PRICE" });
+    const maxSupply = useReadContract({ ...kontrak, functionName: "MAX_SUPPLY" });
+
++   // Event: riwayat marketplace
++   const publicClient = usePublicClient({ chainId: sepolia.id });
++   const riwayat = useQuery({ queryKey: ["riwayat"], queryFn: () => muatRiwayat(publicClient) });
++
+    return {
+      nfts: nfts.data ?? [],
+      loading: nfts.isLoading,
+-     error: nfts.error,
++     error: nfts.error || riwayat.error,
+      mintPrice: mintPrice.data,
+      maxSupply: maxSupply.data,
+-     history: [],
++     history: riwayat.data ?? [],
+      mint: belumSiap,
+      list: belumSiap,
+      cancel: belumSiap,
+      buy: belumSiap,
+    };
+  }
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
 
 ```js
 "use client";
@@ -959,6 +1619,8 @@ export function usePixelMarket() {
 }
 ```
 
+</details>
+
 **Yang baru:** import `useQuery` dan `usePublicClient`, `EVENT_KITA`, fungsi `muatRiwayat`, dua baris di bagian *Event*,
 dan `history` di `return`.
 
@@ -994,6 +1656,89 @@ masih memanggil `belumSiap`. Tombol Buy, List for sale, dan Cancel listing juga 
 transaksinya masuk blok.
 
 > ✏️ **UBAH FILE:** `src/lib/pixel-market.js` (versi akhir: write)
+
+```diff
+  "use client";
+
+  import { useQuery } from "@tanstack/react-query";
+- import { usePublicClient, useReadContract } from "wagmi";
++ import { useAccount, usePublicClient, useReadContract, useWriteContract } from "wagmi";
+  import { sepolia } from "wagmi/chains";
+  import { PIXEL_MARKET_ADDRESS, PIXEL_MARKET_DEPLOY_BLOCK, pixelMarketAbi } from "@/abi";
+
+  // Dipakai di setiap read & write: alamat kontrak, ABI, dan jaringannya.
+  const kontrak = { address: PIXEL_MARKET_ADDRESS, abi: pixelMarketAbi, chainId: sepolia.id };
+
+  // Event milik PixelMarket. ABI dari Foundry juga berisi event bawaan ERC721 (Transfer, Approval) yang tidak kita tampilkan.
+  const EVENT_KITA = ["Minted", "Listed", "Cancelled", "Sold"];
+
+  // Ambil semua event kontrak dari blok deploy sampai blok terakhir.
+  async function muatRiwayat(publicClient) {
+    const blokTerakhir = await publicClient.getBlockNumber();
+    let semua = [];
+
+    // RPC hanya mengizinkan 10.000 blok per request, jadi kita ambil per 10.000 blok.
+    for (let awal = PIXEL_MARKET_DEPLOY_BLOCK; awal <= blokTerakhir; awal += 10000n) {
+      let akhir = awal + 9999n;
+      if (akhir > blokTerakhir) akhir = blokTerakhir;
+
+      const logs = await publicClient.getContractEvents({ ...kontrak, fromBlock: awal, toBlock: akhir });
+      semua = [...semua, ...logs.filter((log) => EVENT_KITA.includes(log.eventName))];
+    }
+
+    return semua.reverse(); // terbaru di atas
+  }
+
+- async function belumSiap() {
+-   throw new Error("Not connected to the smart contract yet. Follow LIVE_CODING.md.");
+- }
+-
+  export function usePixelMarket() {
+    // Read: data dari kontrak
+    const nfts = useReadContract({ ...kontrak, functionName: "semuaNft" });
+    const mintPrice = useReadContract({ ...kontrak, functionName: "MINT_PRICE" });
+    const maxSupply = useReadContract({ ...kontrak, functionName: "MAX_SUPPLY" });
+
+    // Event: riwayat marketplace
+    const publicClient = usePublicClient({ chainId: sepolia.id });
+    const riwayat = useQuery({ queryKey: ["riwayat"], queryFn: () => muatRiwayat(publicClient) });
+
++   // Write: cek dulu, kirim transaksi, tunggu masuk blok, lalu baca ulang datanya
++   const { address } = useAccount(); // wallet yang mengirim transaksi
++   const { writeContractAsync } = useWriteContract();
++
++   async function kirim(functionName, args, value) {
++     const transaksi = { ...kontrak, functionName, args, value };
++     await publicClient.simulateContract({ ...transaksi, account: address }); // gagal di sini kalau require() menolak
++     const hash = await writeContractAsync(transaksi);
++     const receipt = await publicClient.waitForTransactionReceipt({ hash });
++     if (receipt.status !== "success") throw new Error("The transaction failed.");
++
++     nfts.refetch();
++     riwayat.refetch();
++   }
++
+    return {
+      nfts: nfts.data ?? [],
+      loading: nfts.isLoading,
+      error: nfts.error || riwayat.error,
+      mintPrice: mintPrice.data,
+      maxSupply: maxSupply.data,
+      history: riwayat.data ?? [],
+-     mint: belumSiap,
+-     list: belumSiap,
+-     cancel: belumSiap,
+-     buy: belumSiap,
++     mint: () => kirim("mint", [], mintPrice.data),
++     list: (id, harga) => kirim("list", [id, harga]),
++     cancel: (id) => kirim("cancelListing", [id]),
++     buy: (id, harga) => kirim("buy", [id], harga),
+    };
+  }
+```
+
+<details>
+<summary>📋 Kode lengkap (tanpa tanda +/-, untuk disalin)</summary>
 
 ```js
 "use client";
@@ -1065,6 +1810,8 @@ export function usePixelMarket() {
   };
 }
 ```
+
+</details>
 
 **Yang baru:** import `useAccount` dan `useWriteContract`, bagian *Write* (fungsi `kirim`), dan `mint`, `list`,
 `cancel`, `buy` di `return`. Fungsi `belumSiap` dihapus.
