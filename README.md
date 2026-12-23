@@ -5,7 +5,7 @@ Built with Next.js 16 (JavaScript), RainbowKit, Wagmi v2, Viem and TanStack Quer
 
 > **Branch `belum-setup`: versi BELUM DISETUP.** Tampilannya sudah jadi. Yang masih kosong: kontrak, test, dan script
 > deploy di `foundry/`, setup wallet (`src/wagmi.js`, `providers.jsx`, `wallet-button.jsx`, `market-context.jsx`), dan
-> integrasi kontrak di `src/abi.js` dan `src/lib/pixel-market.js`. Ikuti [LIVE_CODING.md](LIVE_CODING.md) langkah demi langkah;
+> integrasi kontrak di `src/abi.js` (+ ABI `src/PixelMarket.json` dari Foundry) dan `src/lib/pixel-market.js`. Ikuti [LIVE_CODING.md](LIVE_CODING.md) langkah demi langkah;
 > hasil akhirnya sama dengan branch `main`. Bagian di bawah ini menjelaskan hasil akhir tersebut.
 
 ## Run it
@@ -30,7 +30,8 @@ Written during live coding:
 | `src/app/providers.jsx` | `WagmiProvider` → `QueryClientProvider` → `RainbowKitProvider` |
 | `src/components/wallet-button.jsx` | RainbowKit `ConnectButton` |
 | `src/components/market-context.jsx` | Shares the hook's data with every component and adds the connected account, NFT metadata from IPFS (`src/lib/metadata.js`), the History rows and each NFT's creator |
-| `src/abi.js` | Contract address, deploy block, and the ABI (human-readable, with `parseAbi`) |
+| `src/PixelMarket.json` | The ABI, copied from Foundry: `cd foundry && forge inspect PixelMarket abi --json > ../src/PixelMarket.json` (run again after changing the contract) |
+| `src/abi.js` | Contract address, deploy block, and the ABI from `src/PixelMarket.json` |
 | `src/lib/pixel-market.js` | **All contract calls** in one hook, `usePixelMarket()`: `useReadContract`, events with `getContractEvents`, and writes with `simulateContract` + `useWriteContract` |
 
 Already set up (same in both branches):
