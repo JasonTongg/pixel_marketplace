@@ -1,3 +1,5 @@
+import { formatEther, parseEther } from "viem";
+
 export function shortAddress(a) {
   return a.slice(0, 6) + "…" + a.slice(-4);
 }
@@ -12,14 +14,19 @@ export function displayAddress(a, me) {
   return shortAddress(a);
 }
 
-// BELUM DISETUP: masih versi sementara. Langkah 2.2 (Viem) menggantinya dengan formatEther.
+// wei (bigint) → teks ETH, misalnya 1000000000000000n → "0.001"
 export function formatPrice(wei) {
-  return String(wei);
+  return formatEther(wei);
 }
 
-// BELUM DISETUP: masih versi sementara. Langkah 2.2 (Viem) menggantinya dengan parseEther.
-export function parsePrice() {
-  return null;
+// input pengguna "0.001" → wei (bigint). Input yang tidak valid atau 0 → null.
+export function parsePrice(input) {
+  try {
+    const wei = parseEther(input.trim());
+    return wei > 0n ? wei : null;
+  } catch {
+    return null;
+  }
 }
 
 export function timeAgo(ts, now) {

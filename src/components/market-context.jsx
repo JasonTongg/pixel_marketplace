@@ -1,6 +1,8 @@
 "use client";
 
+import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { createContext, useContext, useState } from "react";
+import { useAccount } from "wagmi";
 import { ipfsToHttp, useMetadata } from "@/lib/metadata";
 import { usePixelMarket } from "@/lib/pixel-market";
 
@@ -25,6 +27,8 @@ function toHistoryRow(log) {
 // It adds what the UI needs on top: metadata from IPFS, History rows and the creator of each NFT.
 export function MarketProvider({ children }) {
   const market = usePixelMarket();
+  const { address } = useAccount();
+  const { openConnectModal } = useConnectModal();
   const metadata = useMetadata(market.nfts.map((nft) => nft.uri));
   const history = market.history.map(toHistoryRow);
 
@@ -63,8 +67,8 @@ export function MarketProvider({ children }) {
   return (
     <MarketContext.Provider
       value={{
-        me: market.me,
-        openConnectModal: market.openConnectModal,
+        me: address,
+        openConnectModal,
         loading: market.loading,
         error: market.error ? "Couldn't read the Pixel Market contract on Sepolia." : undefined,
         items,
