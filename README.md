@@ -29,7 +29,8 @@ Written during live coding:
 | `src/app/providers.jsx` | `WagmiProvider` → `QueryClientProvider` → `RainbowKitProvider` |
 | `src/components/wallet-button.jsx` | RainbowKit `ConnectButton` |
 | `src/components/market-context.jsx` | Shares the hook's data with every component and adds the connected account, NFT metadata from IPFS (`src/lib/metadata.js`), the History rows and each NFT's creator |
-| `src/abi.js` | Contract address, deploy block, and the ABI (human-readable, with `parseAbi`) |
+| `src/PixelMarket.json` | The ABI, copied from Foundry: `cd foundry && forge inspect PixelMarket abi --json > ../src/PixelMarket.json` (run again after changing the contract) |
+| `src/abi.js` | Contract address, deploy block, and the ABI from `src/PixelMarket.json` |
 | `src/lib/pixel-market.js` | **All contract calls** in one hook, `usePixelMarket()`: `useReadContract`, events with `getContractEvents`, and writes with `simulateContract` + `useWriteContract` |
 
 Already set up (same in both branches):

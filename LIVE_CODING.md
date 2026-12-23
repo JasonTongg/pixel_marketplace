@@ -46,6 +46,7 @@ Di screenshot, kotak **merah** = bagian yang belum jalan, kotak **hijau** = bagi
 | `src/app/providers.jsx` | ✏️ ubah | 1.1 |
 | `src/components/wallet-button.jsx` | ✏️ ubah | 1.1 |
 | `src/components/market-context.jsx` | ✏️ ubah | 1.2 |
+| `src/PixelMarket.json` | 🆕 file baru (dibuat perintah `forge inspect`) | 2 |
 | `src/abi.js` | ✏️ ubah | 2 |
 | `src/lib/pixel-market.js` | ✏️ ubah (3 kali) | 3, 4, 5 |
 
@@ -765,37 +766,45 @@ saja yang ada, karena `src/abi.js` masih kosong.
 
 ![Contract not set](docs/live-coding/21-sebelum.png)
 
-**Yang harus kita lakukan:** isi alamat kontrak, blok deploy, dan ABI-nya.
+**Yang harus kita lakukan:** (1) salin ABI dari hasil compile Foundry ke frontend, (2) isi alamat kontrak, blok deploy,
+dan ABI tadi di `src/abi.js`.
+
+**(1) Jalankan** dari folder utama:
+```bash
+cd foundry
+forge inspect PixelMarket abi --json > ../src/PixelMarket.json
+cd ..
+```
+
+> 🆕 **FILE BARU:** `src/PixelMarket.json`. Dibuat oleh perintah di atas, **tidak perlu diketik**. Isinya daftar semua
+> fungsi dan event kontrak dalam format JSON, misalnya fungsi `mint`:
+
+```json
+  {
+    "type": "function",
+    "name": "mint",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "payable"
+  },
+```
+
+Kalau kamu melewati Bagian A (kontraknya belum ditulis), ambil file jadinya dari branch `main`:
+`git show origin/main:src/PixelMarket.json > src/PixelMarket.json`
+
+**(2)**
 
 > ✏️ **UBAH FILE:** `src/abi.js`
 
 ```js
-import { parseAbi } from "viem";
+import abiDariFoundry from "./PixelMarket.json";
 
 // Alamat & blok deploy kontrak PixelMarket di Sepolia (hasil langkah A4).
 export const PIXEL_MARKET_ADDRESS = "0xEF38140Dae4b9956F484401D9f6CC28112C2CDD8"; // ← ganti dengan alamat hasil deploy Anda
 export const PIXEL_MARKET_DEPLOY_BLOCK = 12393739n; // ← ganti dengan blok deploy Anda
 
-// ABI: daftar fungsi & event kontrak yang dipakai frontend, ditulis seperti di Solidity.
-export const pixelMarketAbi = parseAbi([
-  // read
-  "function MINT_PRICE() view returns (uint256)",
-  "function MAX_SUPPLY() view returns (uint256)",
-  "struct Nft { uint256 id; address pemilik; uint256 harga; string uri; }",
-  "function semuaNft() view returns (Nft[])",
-
-  // write
-  "function mint() payable",
-  "function list(uint256 id, uint256 hargaBaru)",
-  "function cancelListing(uint256 id)",
-  "function buy(uint256 id) payable",
-
-  // event
-  "event Minted(address indexed ke, uint256 indexed id)",
-  "event Listed(uint256 indexed id, uint256 harga)",
-  "event Cancelled(uint256 indexed id)",
-  "event Sold(uint256 indexed id, address dari, address ke, uint256 harga)",
-]);
+// ABI: daftar semua fungsi & event kontrak, diambil dari hasil compile Foundry (src/PixelMarket.json).
+export const pixelMarketAbi = abiDariFoundry;
 ```
 
 Kalau kamu men-deploy sendiri di langkah A4, ganti alamat dan blok deploy dengan angka yang kamu catat.
@@ -805,8 +814,11 @@ kontraknya: itu langkah 3.
 
 ![Alamat kontrak tampil](docs/live-coding/21-sesudah.png)
 
-**Jelaskan:** **ABI** = daftar fungsi dan event kontrak, supaya frontend tahu cara memanggilnya. Dengan `parseAbi`,
-ABI ditulis **seperti di Solidity**. Nama dan tipenya harus sama persis dengan kontrak.
+**Jelaskan:**
+- **ABI** = daftar fungsi dan event kontrak, supaya frontend tahu cara memanggilnya.
+- Foundry sudah membuat ABI saat `forge build` (di `foundry/out/`), tetapi folder itu tidak ikut di-commit. Jadi kita
+  salin ke `src/` dengan `forge inspect`. **Setiap kali kontrak diubah**, jalankan lagi perintahnya.
+- ABI dari Foundry berisi **semua** fungsi dan event, termasuk bawaan ERC721 (`ownerOf`, `Transfer`, `Approval`, …).
 
 ---
 
@@ -898,6 +910,9 @@ import { PIXEL_MARKET_ADDRESS, PIXEL_MARKET_DEPLOY_BLOCK, pixelMarketAbi } from 
 // Dipakai di setiap read & write: alamat kontrak, ABI, dan jaringannya.
 const kontrak = { address: PIXEL_MARKET_ADDRESS, abi: pixelMarketAbi, chainId: sepolia.id };
 
+// Event milik PixelMarket. ABI dari Foundry juga berisi event bawaan ERC721 (Transfer, Approval) yang tidak kita tampilkan.
+const EVENT_KITA = ["Minted", "Listed", "Cancelled", "Sold"];
+
 // Ambil semua event kontrak dari blok deploy sampai blok terakhir.
 async function muatRiwayat(publicClient) {
   const blokTerakhir = await publicClient.getBlockNumber();
@@ -909,7 +924,7 @@ async function muatRiwayat(publicClient) {
     if (akhir > blokTerakhir) akhir = blokTerakhir;
 
     const logs = await publicClient.getContractEvents({ ...kontrak, fromBlock: awal, toBlock: akhir });
-    semua = [...semua, ...logs];
+    semua = [...semua, ...logs.filter((log) => EVENT_KITA.includes(log.eventName))];
   }
 
   return semua.reverse(); // terbaru di atas
@@ -944,8 +959,8 @@ export function usePixelMarket() {
 }
 ```
 
-**Yang baru:** import `useQuery` dan `usePublicClient`, fungsi `muatRiwayat`, dua baris di bagian *Event*, dan
-`history` di `return`.
+**Yang baru:** import `useQuery` dan `usePublicClient`, `EVENT_KITA`, fungsi `muatRiwayat`, dua baris di bagian *Event*,
+dan `history` di `return`.
 
 **Sesudah:** tabel History terisi, yang terbaru di atas.
 
@@ -956,6 +971,8 @@ export function usePixelMarket() {
   `blockTimestamp`.
 - RPC hanya mengizinkan **10.000 blok** per request, jadi kita ambil per 10.000 blok, mulai dari blok deploy
   (sama seperti materi 7 di Celengan).
+- `EVENT_KITA`: ABI dari Foundry juga berisi event bawaan ERC721 (`Transfer`, `Approval`). Setiap mint dan buy
+  memancarkan `Transfer`, jadi kita saring supaya History hanya berisi 4 event milik PixelMarket.
 - `useQuery` menjalankan `muatRiwayat`, menyimpan hasilnya di `data`, dan bisa diulang dengan `refetch()`.
 
 **Demo gagal:** kosongkan `NEXT_PUBLIC_RPC_URL=` di `.env.local`, restart `npm run dev`. History kosong, dan Console
@@ -989,6 +1006,9 @@ import { PIXEL_MARKET_ADDRESS, PIXEL_MARKET_DEPLOY_BLOCK, pixelMarketAbi } from 
 // Dipakai di setiap read & write: alamat kontrak, ABI, dan jaringannya.
 const kontrak = { address: PIXEL_MARKET_ADDRESS, abi: pixelMarketAbi, chainId: sepolia.id };
 
+// Event milik PixelMarket. ABI dari Foundry juga berisi event bawaan ERC721 (Transfer, Approval) yang tidak kita tampilkan.
+const EVENT_KITA = ["Minted", "Listed", "Cancelled", "Sold"];
+
 // Ambil semua event kontrak dari blok deploy sampai blok terakhir.
 async function muatRiwayat(publicClient) {
   const blokTerakhir = await publicClient.getBlockNumber();
@@ -1000,7 +1020,7 @@ async function muatRiwayat(publicClient) {
     if (akhir > blokTerakhir) akhir = blokTerakhir;
 
     const logs = await publicClient.getContractEvents({ ...kontrak, fromBlock: awal, toBlock: akhir });
-    semua = [...semua, ...logs];
+    semua = [...semua, ...logs.filter((log) => EVENT_KITA.includes(log.eventName))];
   }
 
   return semua.reverse(); // terbaru di atas
@@ -1089,6 +1109,8 @@ Langsung muncul `Wrong payment` tanpa MetaMask terbuka (ditolak oleh `simulateCo
 | Perubahan `.env.local` tidak terbaca | Restart `npm run dev`, lalu refresh browser |
 | `Couldn't read the Pixel Market contract on Sepolia.` | Alamat/ABI di `src/abi.js` salah, atau nama fungsi salah ketik. Lihat Console |
 | `Module not found: Can't resolve '@/abi'` | Nama file harus `src/abi.js` (huruf **b**) |
+| `Module not found: Can't resolve './PixelMarket.json'` | Jalankan perintah `forge inspect` di langkah 2.1 |
+| `Function "…" not found on ABI` setelah kontrak diubah | ABI lama. Jalankan lagi `forge inspect` di langkah 2.1 |
 | History kosong | `NEXT_PUBLIC_RPC_URL` kosong / belum restart, atau `PIXEL_MARKET_DEPLOY_BLOCK` salah |
 | Tombol "Wrong network" | MetaMask tidak di Sepolia. Klik tombolnya untuk pindah |
 | Tidak ada tombol Buy di NFT sendiri | Memang begitu (`You already own this NFT`). Pakai akun kedua |

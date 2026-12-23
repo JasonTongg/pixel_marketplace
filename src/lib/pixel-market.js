@@ -8,6 +8,9 @@ import { PIXEL_MARKET_ADDRESS, PIXEL_MARKET_DEPLOY_BLOCK, pixelMarketAbi } from 
 // Dipakai di setiap read & write: alamat kontrak, ABI, dan jaringannya.
 const kontrak = { address: PIXEL_MARKET_ADDRESS, abi: pixelMarketAbi, chainId: sepolia.id };
 
+// Event milik PixelMarket. ABI dari Foundry juga berisi event bawaan ERC721 (Transfer, Approval) yang tidak kita tampilkan.
+const EVENT_KITA = ["Minted", "Listed", "Cancelled", "Sold"];
+
 // Ambil semua event kontrak dari blok deploy sampai blok terakhir.
 async function muatRiwayat(publicClient) {
   const blokTerakhir = await publicClient.getBlockNumber();
@@ -19,7 +22,7 @@ async function muatRiwayat(publicClient) {
     if (akhir > blokTerakhir) akhir = blokTerakhir;
 
     const logs = await publicClient.getContractEvents({ ...kontrak, fromBlock: awal, toBlock: akhir });
-    semua = [...semua, ...logs];
+    semua = [...semua, ...logs.filter((log) => EVENT_KITA.includes(log.eventName))];
   }
 
   return semua.reverse(); // terbaru di atas
