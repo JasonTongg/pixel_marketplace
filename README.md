@@ -18,33 +18,23 @@ npm run dev
 
 Open http://localhost:3000 and connect MetaMask on Sepolia.
 
-## Frontend layout
+## Where the blockchain code is
 
 | File | What it does |
 | --- | --- |
-| `src/abi.js` | `PIXEL_MARKET_ADDRESS`, `PIXEL_MARKET_DEPLOY_BLOCK`, and `pixelMarketAbi` copied from `foundry/out/PixelMarket.sol/PixelMarket.json` |
+| `foundry/src/PixelMarket.sol` | The contract, see [foundry/README.md](foundry/README.md) |
+| `src/abi.js` | Contract address, deploy block, and the ABI (human-readable, with `parseAbi`) |
 | `src/wagmi.js` | `getDefaultConfig({ appName, projectId, chains: [sepolia], transports, ssr: true })` |
 | `src/app/providers.jsx` | `WagmiProvider` → `QueryClientProvider` → `RainbowKitProvider` |
-| `src/lib/pixel-market.js` | **All contract integration**: `usePixelMarket()` reads with `useReadContract` / `useReadContracts`, loads history with `getContractEvents`, and writes with `useWriteContract` + `waitForTransactionReceipt` + `refetch` |
-| `src/components/` | UI. Components only use what `usePixelMarket()` returns: `items`, `history`, `nextTokenId`, `maxSupply`, `mintPrice`, `mint`, `buy`, `list`, `cancel` |
-| `src/app/` | Pages: `/` (marketplace), `/mint`, `/history` |
+| `src/components/wallet-button.jsx` | RainbowKit `ConnectButton` |
+| `src/lib/format.js` | `formatEther` / `parseEther` for prices |
+| `src/lib/pixel-market.js` | **All contract calls** in one hook, `usePixelMarket()`: account, `useReadContract`, events with `getContractEvents`, and writes with `simulateContract` + `useWriteContract` |
 
-After redeploying the contract, update `src/abi.js` (address, deploy block, and the ABI if it changed).
+Everything else is UI. `src/components/market-context.jsx` shares the hook's data with every component and adds
+the NFT metadata from IPFS (`src/lib/metadata.js`), the History rows and each NFT's creator.
 
-## Contract
-
-[foundry/src/PixelMarket.sol](foundry/src/PixelMarket.sol), see [foundry/README.md](foundry/README.md).
-
-| Function | Notes |
-| --- | --- |
-| `totalSupply`, `maxSupply`, `MINT_PRICE` | Tokens are numbered `0..totalSupply-1`; 100 artworks; mint costs 0.0001 ETH |
-| `harga(id)` | Sale price in wei; `0` = not for sale |
-| `ownerOf(id)`, `tokenURI(id)` | ERC-721; `tokenURI(id)` = `ipfs://<metadataCid>/<id>.json` |
-| `mint()` payable | Mints the next id in order; the fee goes to the treasury (deployer) |
-| `list(id, h)`, `cancelListing(id)` | Owner only |
-| `buy(id)` payable | `msg.value` must equal `harga(id)`; the seller is paid in the same transaction |
-
-Events: `Minted(ke, id)`, `Listed(id, harga)`, `Cancelled(id)`, `Sold(id, dari, ke, harga)`. The History page is built from these.
+Contract on Sepolia: [`0xEF38140Dae4b9956F484401D9f6CC28112C2CDD8`](https://sepolia.etherscan.io/address/0xEF38140Dae4b9956F484401D9f6CC28112C2CDD8).
+After redeploying, update the address and deploy block in `src/abi.js`.
 
 ## Note on `next.config.mjs`
 

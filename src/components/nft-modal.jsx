@@ -21,8 +21,7 @@ const primaryBtn =
 
 function Dialog({ nft, onClose }) {
   const market = useMarket();
-  const { me, history } = market;
-  const openConnectModal = undefined; // BELUM DISETUP: langkah 3 mengganti baris ini dengan useConnectModal()
+  const { me, history, openConnectModal } = market;
   const now = useNow();
   const dialogRef = useRef(null);
   const [listPrice, setListPrice] = useState("");

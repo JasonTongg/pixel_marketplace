@@ -7,8 +7,7 @@ import { useMarket } from "./market-context";
 import { NftCard } from "./nft-card";
 
 export function MarketSection() {
-  const { items, me, query, view, setView, loading, error } = useMarket();
-  const openConnectModal = undefined; // BELUM DISETUP: langkah 3 mengganti baris ini dengan useConnectModal()
+  const { items, me, query, view, setView, loading, error, openConnectModal } = useMarket();
   const [showAll, setShowAll] = useState(false);
   const [sale, setSale] = useState("any");
   const PAGE_SIZE = useIsMobile() ? 6 : 8;
@@ -101,7 +100,8 @@ export function MarketSection() {
         </div>
       </div>
 
-      {error && <Empty>{error}</Empty>}
+      {/* Only show the error when there is nothing to show. NFTs already on screen stay visible. */}
+      {error && items.length === 0 && <Empty>{error}</Empty>}
 
       {needConnect ? (
         <div className="flex flex-col items-center gap-3.5 rounded-2xl border border-line bg-white px-5 py-7 text-center md:gap-4 md:p-10">

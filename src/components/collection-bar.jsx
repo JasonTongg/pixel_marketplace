@@ -1,11 +1,24 @@
 "use client";
 
+import { PIXEL_MARKET_ADDRESS } from "@/abi";
+import { shortAddress } from "@/lib/format";
 import { DocIcon } from "./icons";
 import { useMarket } from "./market-context";
 
-// BELUM DISETUP: alamat kontrak baru ada setelah src/abi.js dibuat di langkah 4.
 export function ContractAddress() {
-  return <span className="font-mono text-muted">not set</span>;
+  if (!PIXEL_MARKET_ADDRESS) return <span className="font-mono text-muted">not set</span>;
+
+  return (
+    <a
+      href={`https://sepolia.etherscan.io/address/${PIXEL_MARKET_ADDRESS}`}
+      target="_blank"
+      rel="noreferrer"
+      title={PIXEL_MARKET_ADDRESS}
+      className="font-mono text-ink underline decoration-line-strong underline-offset-2 hover:text-accent"
+    >
+      {shortAddress(PIXEL_MARKET_ADDRESS)}
+    </a>
+  );
 }
 
 export function CollectionBar() {

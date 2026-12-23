@@ -12,12 +12,12 @@ export function displayAddress(a, me) {
   return shortAddress(a);
 }
 
-// BELUM DISETUP: masih versi sementara. Langkah 2 (Viem) menggantinya dengan formatEther.
+// BELUM DISETUP: masih versi sementara. Langkah 2.2 (Viem) menggantinya dengan formatEther.
 export function formatPrice(wei) {
   return String(wei);
 }
 
-// BELUM DISETUP: masih versi sementara. Langkah 2 (Viem) menggantinya dengan parseEther.
+// BELUM DISETUP: masih versi sementara. Langkah 2.2 (Viem) menggantinya dengan parseEther.
 export function parsePrice() {
   return null;
 }
@@ -42,8 +42,9 @@ export function timeAgo(ts, now) {
   });
 }
 
-// BELUM DISETUP: langkah 6 menambahkan pesan khusus untuk error dari wallet & kontrak.
+// A short error message to show in the UI.
+// A rejected require(...) in the contract gives its message as `reason`, e.g. "Wrong payment".
+// Other errors from Viem/Wagmi carry a `shortMessage`, e.g. "User rejected the request."
 export function errorMessage(err) {
-  if (err instanceof Error) return err.message;
-  return "Something went wrong. Please try again.";
+  return err?.cause?.reason || err?.shortMessage || err?.message || "Something went wrong. Please try again.";
 }

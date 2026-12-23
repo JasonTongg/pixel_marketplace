@@ -18,11 +18,11 @@ const STEPS = [
 
 export function MintView() {
   const market = useMarket();
-  const { me, items, nextTokenId, maxSupply, mintPrice, lastMintedId, setLastMintedId, setView, setQuery } = market;
+  const { me, items, nextTokenId, maxSupply, mintPrice, lastMintedId, setLastMintedId, setView, setQuery, openConnectModal } =
+    market;
   const priceLabel = mintPrice !== null ? ` · ${formatPrice(mintPrice)} ETH` : "";
   const left = maxSupply !== null ? maxSupply - nextTokenId : null;
   const soldOut = left !== null && left <= 0n;
-  const openConnectModal = undefined; // BELUM DISETUP: langkah 3 mengganti baris ini dengan useConnectModal()
   const router = useRouter();
   const [listAfter, setListAfter] = useState(false);
   const [price, setPrice] = useState("");

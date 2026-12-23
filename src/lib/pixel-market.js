@@ -1,25 +1,25 @@
 "use client";
 
-// BELUM DISETUP. Hook ini diisi bertahap mengikuti LIVE_CODING.md:
-//   langkah 4 → baca data kontrak, langkah 5 → riwayat event, langkah 6 → kirim transaksi.
-// Untuk sekarang semua datanya kosong, jadi halaman menampilkan marketplace tanpa NFT.
+// BELUM DISETUP: SEMUA pemanggilan smart contract ada di file ini, diisi di langkah 3–6 (lihat LIVE_CODING.md).
+// Untuk sekarang datanya kosong, jadi halaman menampilkan marketplace tanpa NFT.
 
-async function notReady() {
+async function belumSiap() {
   throw new Error("Not connected to the smart contract yet. Follow LIVE_CODING.md.");
 }
 
 export function usePixelMarket() {
   return {
+    me: undefined, // langkah 3: alamat wallet yang terhubung
+    openConnectModal: undefined, // langkah 3: membuka modal Connect Wallet
+    nfts: [], // langkah 4: semua NFT dari kontrak
     loading: false,
-    error: undefined,
-    items: [],
-    history: [],
-    nextTokenId: 0n,
-    maxSupply: null,
-    mintPrice: null,
-    mint: notReady,
-    buy: notReady,
-    list: notReady,
-    cancel: notReady,
+    error: null,
+    mintPrice: undefined,
+    maxSupply: undefined,
+    history: [], // langkah 5: event dari kontrak
+    mint: belumSiap, // langkah 6: kirim transaksi
+    list: belumSiap,
+    cancel: belumSiap,
+    buy: belumSiap,
   };
 }
