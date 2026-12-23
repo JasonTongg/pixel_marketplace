@@ -1,6 +1,5 @@
 "use client";
 
-import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
 import { useAccount, usePublicClient, useReadContract, useWriteContract } from "wagmi";
 import { sepolia } from "wagmi/chains";
@@ -27,10 +26,6 @@ async function muatRiwayat(publicClient) {
 }
 
 export function usePixelMarket() {
-  // Akun yang terhubung
-  const { address } = useAccount();
-  const { openConnectModal } = useConnectModal();
-
   // Read: data dari kontrak
   const nfts = useReadContract({ ...kontrak, functionName: "semuaNft" });
   const mintPrice = useReadContract({ ...kontrak, functionName: "MINT_PRICE" });
@@ -41,6 +36,7 @@ export function usePixelMarket() {
   const riwayat = useQuery({ queryKey: ["riwayat"], queryFn: () => muatRiwayat(publicClient) });
 
   // Write: cek dulu, kirim transaksi, tunggu masuk blok, lalu baca ulang datanya
+  const { address } = useAccount(); // wallet yang mengirim transaksi
   const { writeContractAsync } = useWriteContract();
 
   async function kirim(functionName, args, value) {
@@ -55,8 +51,6 @@ export function usePixelMarket() {
   }
 
   return {
-    me: address,
-    openConnectModal,
     nfts: nfts.data ?? [],
     loading: nfts.isLoading,
     error: nfts.error || riwayat.error,

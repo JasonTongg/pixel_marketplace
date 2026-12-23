@@ -3,7 +3,8 @@
 NFT marketplace on Sepolia: one ERC-721 contract that is both the collection and the market.
 Built with Next.js 16 (JavaScript), RainbowKit, Wagmi v2, Viem and TanStack Query.
 
-> **Live coding:** branch `belum-setup` has the same UI without any blockchain code: the Solidity contract, tests and deploy script are empty too.
+> **Live coding:** branch `belum-setup` has the same finished frontend (Wagmi, RainbowKit and Connect Wallet included), but the
+> contract, tests and deploy script are empty, and so are `src/abi.js` and `src/lib/pixel-market.js`.
 > [LIVE_CODING.md](LIVE_CODING.md) (Indonesian) builds it step by step into this branch.
 
 ## Run it
@@ -19,18 +20,23 @@ Open http://localhost:3000 and connect MetaMask on Sepolia.
 
 ## Where the blockchain code is
 
+Written during live coding:
+
 | File | What it does |
 | --- | --- |
 | `foundry/src/PixelMarket.sol` | The contract, see [foundry/README.md](foundry/README.md) |
 | `src/abi.js` | Contract address, deploy block, and the ABI (human-readable, with `parseAbi`) |
+| `src/lib/pixel-market.js` | **All contract calls** in one hook, `usePixelMarket()`: `useReadContract`, events with `getContractEvents`, and writes with `simulateContract` + `useWriteContract` |
+
+Already set up (same in both branches):
+
+| File | What it does |
+| --- | --- |
 | `src/wagmi.js` | `getDefaultConfig({ appName, projectId, chains: [sepolia], transports, ssr: true })` |
 | `src/app/providers.jsx` | `WagmiProvider` → `QueryClientProvider` → `RainbowKitProvider` |
 | `src/components/wallet-button.jsx` | RainbowKit `ConnectButton` |
 | `src/lib/format.js` | `formatEther` / `parseEther` for prices |
-| `src/lib/pixel-market.js` | **All contract calls** in one hook, `usePixelMarket()`: account, `useReadContract`, events with `getContractEvents`, and writes with `simulateContract` + `useWriteContract` |
-
-Everything else is UI. `src/components/market-context.jsx` shares the hook's data with every component and adds
-the NFT metadata from IPFS (`src/lib/metadata.js`), the History rows and each NFT's creator.
+| `src/components/market-context.jsx` | Shares the hook's data with every component and adds the connected account, NFT metadata from IPFS (`src/lib/metadata.js`), the History rows and each NFT's creator |
 
 Contract on Sepolia: [`0xEF38140Dae4b9956F484401D9f6CC28112C2CDD8`](https://sepolia.etherscan.io/address/0xEF38140Dae4b9956F484401D9f6CC28112C2CDD8).
 After redeploying, update the address and deploy block in `src/abi.js`.
