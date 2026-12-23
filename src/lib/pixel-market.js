@@ -1,177 +1,71 @@
 "use client";
 
-import { useQueries, useQuery } from "@tanstack/react-query";
-import {
-  useAccount,
-  usePublicClient,
-  useReadContract,
-  useReadContracts,
-  useSwitchChain,
-  useWriteContract,
-} from "wagmi";
+import { useConnectModal } from "@rainbow-me/rainbowkit";
+import { useQuery } from "@tanstack/react-query";
+import { useAccount, usePublicClient, useReadContract, useWriteContract } from "wagmi";
 import { sepolia } from "wagmi/chains";
 import { PIXEL_MARKET_ADDRESS, PIXEL_MARKET_DEPLOY_BLOCK, pixelMarketAbi } from "@/abi";
 
-const contract = { address: PIXEL_MARKET_ADDRESS, abi: pixelMarketAbi, chainId: sepolia.id };
-const IPFS_GATEWAY = "https://gateway.pinata.cloud/ipfs/";
-const BLOCKS_PER_REQUEST = 10_000n;
-const HISTORY_EVENTS = ["Minted", "Listed", "Cancelled", "Sold"];
+// Dipakai di setiap read & write: alamat kontrak, ABI, dan jaringannya.
+const kontrak = { address: PIXEL_MARKET_ADDRESS, abi: pixelMarketAbi, chainId: sepolia.id };
 
-export const REVERT_MESSAGES = {
-  SoldOut: "Every artwork in the collection has been minted. The collection is sold out.",
-  NotTokenOwner: "Only the owner of this NFT can do that.",
-  NotListed: "This NFT is no longer for sale. Someone may have just bought it.",
-  ZeroPrice: "Enter a price above 0.",
-  WrongPayment: "The amount sent doesn't match the price. Reload the page and try again.",
-  CannotBuyOwnToken: "You already own this NFT.",
-  PaymentFailed: "The seller's wallet couldn't receive the payment, so the sale was cancelled.",
-};
+// Ambil semua event kontrak dari blok deploy sampai blok terakhir.
+async function muatRiwayat(publicClient) {
+  const blokTerakhir = await publicClient.getBlockNumber();
+  let semua = [];
 
-function ipfsToHttp(uri) {
-  return uri.startsWith("ipfs://") ? IPFS_GATEWAY + uri.slice("ipfs://".length) : uri;
-}
+  // RPC hanya mengizinkan 10.000 blok per request, jadi kita ambil per 10.000 blok.
+  for (let awal = PIXEL_MARKET_DEPLOY_BLOCK; awal <= blokTerakhir; awal += 10000n) {
+    let akhir = awal + 9999n;
+    if (akhir > blokTerakhir) akhir = blokTerakhir;
 
-async function loadMetadata(uri) {
-  const response = await fetch(ipfsToHttp(uri));
-  if (!response.ok) throw new Error(`Metadata request failed with ${response.status}`);
-  return response.json();
-}
-
-async function loadHistory(publicClient) {
-  const latestBlock = await publicClient.getBlockNumber();
-  const requests = [];
-
-  for (let fromBlock = PIXEL_MARKET_DEPLOY_BLOCK; fromBlock <= latestBlock; fromBlock += BLOCKS_PER_REQUEST) {
-    let toBlock = fromBlock + BLOCKS_PER_REQUEST - 1n;
-    if (toBlock > latestBlock) toBlock = latestBlock;
-
-    requests.push(publicClient.getContractEvents({ ...contract, fromBlock, toBlock }));
+    const logs = await publicClient.getContractEvents({ ...kontrak, fromBlock: awal, toBlock: akhir });
+    semua = [...semua, ...logs];
   }
 
-  const pages = await Promise.all(requests);
-  return pages
-    .flat()
-    .filter((log) => HISTORY_EVENTS.includes(log.eventName))
-    .map(toHistoryRow)
-    .reverse();
-}
-
-function toHistoryRow(log) {
-  const { eventName, args } = log;
-  const row = {
-    key: `${log.transactionHash}-${log.logIndex}`,
-    tokenId: args.id,
-    timestamp: Number(log.blockTimestamp),
-  };
-
-  if (eventName === "Minted") return { ...row, type: "Minted", to: args.ke };
-  if (eventName === "Listed") return { ...row, type: "Listed", price: args.harga };
-  if (eventName === "Cancelled") return { ...row, type: "Cancelled" };
-  return { ...row, type: "Sale", from: args.dari, to: args.ke, price: args.harga };
+  return semua.reverse(); // terbaru di atas
 }
 
 export function usePixelMarket() {
-  const { address, chainId } = useAccount();
+  // Akun yang terhubung
+  const { address } = useAccount();
+  const { openConnectModal } = useConnectModal();
+
+  // Read: data dari kontrak
+  const nfts = useReadContract({ ...kontrak, functionName: "semuaNft" });
+  const mintPrice = useReadContract({ ...kontrak, functionName: "MINT_PRICE" });
+  const maxSupply = useReadContract({ ...kontrak, functionName: "MAX_SUPPLY" });
+
+  // Event: riwayat marketplace
   const publicClient = usePublicClient({ chainId: sepolia.id });
-  const { switchChainAsync } = useSwitchChain();
+  const riwayat = useQuery({ queryKey: ["riwayat"], queryFn: () => muatRiwayat(publicClient) });
+
+  // Write: cek dulu, kirim transaksi, tunggu masuk blok, lalu baca ulang datanya
   const { writeContractAsync } = useWriteContract();
 
-  const totalSupply = useReadContract({ ...contract, functionName: "totalSupply" });
-  const maxSupply = useReadContract({ ...contract, functionName: "maxSupply" });
-  const mintPrice = useReadContract({ ...contract, functionName: "MINT_PRICE" });
-
-  const ids = [];
-  for (let id = (totalSupply.data ?? 0n) - 1n; id >= 0n; id--) {
-    ids.push(id);
-  }
-
-  const owners = useReadContracts({
-    contracts: ids.map((id) => ({ ...contract, functionName: "ownerOf", args: [id] })),
-  });
-  const prices = useReadContracts({ contracts: ids.map((id) => ({ ...contract, functionName: "harga", args: [id] })) });
-  const uris = useReadContracts({
-    contracts: ids.map((id) => ({ ...contract, functionName: "tokenURI", args: [id] })),
-  });
-
-  const metadata = useQueries({
-    queries: ids.map((id, i) => {
-      const uri = uris.data?.[i]?.result;
-      return {
-        queryKey: ["metadata", uri],
-        queryFn: () => loadMetadata(uri),
-        enabled: !!uri,
-        staleTime: Infinity,
-        retry: 4,
-      };
-    }),
-  });
-
-  const history = useQuery({
-    queryKey: ["history"],
-    queryFn: () => loadHistory(publicClient),
-    enabled: !!publicClient,
-  });
-  const historyRows = history.data ?? [];
-
-  const items = [];
-  ids.forEach((id, i) => {
-    const owner = owners.data?.[i]?.result;
-    if (!owner) return;
-
-    const harga = prices.data?.[i]?.result ?? 0n;
-    const info = metadata[i].data ?? {};
-    const minted = historyRows.find((row) => row.type === "Minted" && row.tokenId === id);
-
-    items.push({
-      id,
-      owner,
-      price: harga > 0n ? harga : null,
-      creator: minted?.to,
-      name: info.name ?? `Pixel #${id}`,
-      description: info.description ?? "",
-      category: info.attributes?.find((attribute) => attribute.trait_type === "Category")?.value ?? "",
-      image: info.image ? ipfsToHttp(info.image) : undefined,
-      loading: metadata[i].isPending,
-    });
-  });
-
-  function refetchAll() {
-    totalSupply.refetch();
-    owners.refetch();
-    prices.refetch();
-    uris.refetch();
-    history.refetch();
-  }
-
-  async function send(request) {
-    if (!address) throw new Error("Connect your wallet first.");
-    if (chainId !== sepolia.id) await switchChainAsync({ chainId: sepolia.id });
-
-    const hash = await writeContractAsync({ ...contract, ...request });
+  async function kirim(functionName, args, value) {
+    const transaksi = { ...kontrak, functionName, args, value };
+    await publicClient.simulateContract({ ...transaksi, account: address }); // gagal di sini kalau require() menolak
+    const hash = await writeContractAsync(transaksi);
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
-    if (receipt.status !== "success") throw new Error("The transaction failed on-chain.");
+    if (receipt.status !== "success") throw new Error("The transaction failed.");
 
-    refetchAll();
-  }
-
-  async function mint(listPrice) {
-    const id = totalSupply.data;
-    await send({ functionName: "mint", value: mintPrice.data });
-    if (listPrice) await send({ functionName: "list", args: [id, listPrice] });
-    return id;
+    nfts.refetch();
+    riwayat.refetch();
   }
 
   return {
-    loading: totalSupply.isLoading,
-    error: totalSupply.error || history.error ? "Couldn't read the Pixel Market contract on Sepolia." : undefined,
-    items,
-    history: historyRows,
-    nextTokenId: totalSupply.data ?? 0n,
-    maxSupply: maxSupply.data ?? null,
-    mintPrice: mintPrice.data ?? null,
-    mint,
-    buy: (nft) => send({ functionName: "buy", args: [nft.id], value: nft.price }),
-    list: (nft, harga) => send({ functionName: "list", args: [nft.id, harga] }),
-    cancel: (nft) => send({ functionName: "cancelListing", args: [nft.id] }),
+    me: address,
+    openConnectModal,
+    nfts: nfts.data ?? [],
+    loading: nfts.isLoading,
+    error: nfts.error || riwayat.error,
+    mintPrice: mintPrice.data,
+    maxSupply: maxSupply.data,
+    history: riwayat.data ?? [],
+    mint: () => kirim("mint", [], mintPrice.data),
+    list: (id, harga) => kirim("list", [id, harga]),
+    cancel: (id) => kirim("cancelListing", [id]),
+    buy: (id, harga) => kirim("buy", [id], harga),
   };
 }

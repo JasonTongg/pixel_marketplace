@@ -1,6 +1,5 @@
 "use client";
 
-import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useEffect, useRef, useState } from "react";
 import { displayAddress, errorMessage, formatPrice, parsePrice, sameAddress, timeAgo } from "@/lib/format";
 import { useNow } from "@/lib/use-now";
@@ -22,8 +21,7 @@ const primaryBtn =
 
 function Dialog({ nft, onClose }) {
   const market = useMarket();
-  const { me, history } = market;
-  const { openConnectModal } = useConnectModal();
+  const { me, history, openConnectModal } = market;
   const now = useNow();
   const dialogRef = useRef(null);
   const [listPrice, setListPrice] = useState("");

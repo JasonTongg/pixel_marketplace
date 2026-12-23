@@ -1,12 +1,4 @@
-import { REVERT_MESSAGES } from "@/lib/pixel-market";
-import {
-  BaseError,
-  ContractFunctionRevertedError,
-  formatEther,
-  parseEther,
-  UserRejectedRequestError,
-  zeroAddress,
-} from "viem";
+import { formatEther, parseEther } from "viem";
 
 export function shortAddress(a) {
   return a.slice(0, 6) + "…" + a.slice(-4);
@@ -17,18 +9,17 @@ export function sameAddress(a, b) {
 }
 
 export function displayAddress(a, me) {
-  if (!a || a === zeroAddress) return "—";
+  if (!a) return "—";
   if (sameAddress(a, me)) return "You";
   return shortAddress(a);
 }
 
+// wei (bigint) → teks ETH, misalnya 1000000000000000n → "0.001"
 export function formatPrice(wei) {
-  return Number(formatEther(wei)).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
+  return formatEther(wei);
 }
 
+// input pengguna "0.001" → wei (bigint). Input yang tidak valid atau 0 → null.
 export function parsePrice(input) {
   try {
     const wei = parseEther(input.trim());
@@ -58,16 +49,9 @@ export function timeAgo(ts, now) {
   });
 }
 
+// A short error message to show in the UI.
+// A rejected require(...) in the contract gives its message as `reason`, e.g. "Wrong payment".
+// Other errors from Viem/Wagmi carry a `shortMessage`, e.g. "User rejected the request."
 export function errorMessage(err) {
-  if (err instanceof BaseError) {
-    if (err.walk((e) => e instanceof UserRejectedRequestError)) {
-      return "You rejected the request in your wallet.";
-    }
-    const revert = err.walk((e) => e instanceof ContractFunctionRevertedError);
-    const reason = revert instanceof ContractFunctionRevertedError ? revert.data?.errorName : undefined;
-    if (reason && REVERT_MESSAGES[reason]) return REVERT_MESSAGES[reason];
-    return err.shortMessage;
-  }
-  if (err instanceof Error) return err.message;
-  return "Something went wrong. Please try again.";
+  return err?.cause?.reason || err?.shortMessage || err?.message || "Something went wrong. Please try again.";
 }

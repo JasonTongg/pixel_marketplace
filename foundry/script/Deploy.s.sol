@@ -5,9 +5,9 @@ import {Script, console} from "forge-std/Script.sol";
 import {PixelMarket} from "../src/PixelMarket.sol";
 
 contract Deploy is Script {
-    function run() external returns (PixelMarket market) {
+    function run() external {
         vm.startBroadcast(vm.envUint("PRIVATE_KEY"));
-        market = new PixelMarket(vm.envString("BASE_URI"), vm.envUint("MAX_SUPPLY"));
+        PixelMarket market = new PixelMarket();
         vm.stopBroadcast();
 
         console.log("PIXEL_MARKET_ADDRESS =", address(market));
