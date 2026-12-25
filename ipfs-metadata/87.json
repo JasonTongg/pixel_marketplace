@@ -1,0 +1,23 @@
+{
+  "name": "Golden Bud",
+  "description": "A potted violet flower that never wilts.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bloom"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Peach"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Violet"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Gold"
+    }
+  ]
+}

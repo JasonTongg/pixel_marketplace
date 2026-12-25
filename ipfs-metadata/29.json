@@ -1,0 +1,23 @@
+{
+  "name": "Electric Unit",
+  "description": "A flame helper bot running firmware nobody remembers writing.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bot"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Stone"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Flame"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Moss"
+    }
+  ]
+}

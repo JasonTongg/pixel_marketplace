@@ -1,0 +1,23 @@
+{
+  "name": "Electric Shade",
+  "description": "A violet wisp that only appears in low light.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Spirit"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Peach"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Violet"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Moss"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Wild Wisp",
+  "description": "Haunts one pixel at a time, in teal.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Spirit"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Sky"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Teal"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Rose"
+    }
+  ]
+}

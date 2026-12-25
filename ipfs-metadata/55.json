@@ -1,0 +1,23 @@
+{
+  "name": "Grumpy Tulip",
+  "description": "A moss bloom grown one pixel at a time.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bloom"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Stone"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Moss"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Rose"
+    }
+  ]
+}

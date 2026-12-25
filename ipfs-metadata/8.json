@@ -1,0 +1,23 @@
+{
+  "name": "Grumpy Toad",
+  "description": "A rose critter that hums when nobody is looking.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Peach"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Rose"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Flame"
+    }
+  ]
+}

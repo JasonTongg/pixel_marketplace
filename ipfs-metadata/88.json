@@ -1,0 +1,23 @@
+{
+  "name": "Wild Moth",
+  "description": "A flame little creature found between two pixels.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Stone"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Flame"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Violet"
+    }
+  ]
+}

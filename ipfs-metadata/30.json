@@ -1,0 +1,23 @@
+{
+  "name": "Jolly Glimmer",
+  "description": "Mostly harmless, slightly moss.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Spirit"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Night"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Moss"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Teal"
+    }
+  ]
+}

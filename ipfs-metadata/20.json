@@ -1,0 +1,23 @@
+{
+  "name": "Midnight Gremlin",
+  "description": "Small, teal and suspicious of everything.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Mist"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Teal"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Gold"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Midnight Blob",
+  "description": "Small, cobalt and suspicious of everything.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Mist"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Cobalt"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Teal"
+    }
+  ]
+}

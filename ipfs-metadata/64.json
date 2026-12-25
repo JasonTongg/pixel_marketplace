@@ -1,0 +1,23 @@
+{
+  "name": "Neon Mite",
+  "description": "Scuttles sideways, glows faintly violet at night.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Night"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Violet"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Cobalt"
+    }
+  ]
+}

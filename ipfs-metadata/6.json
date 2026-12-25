@@ -1,0 +1,23 @@
+{
+  "name": "Wild Shade",
+  "description": "A moss wisp that only appears in low light.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Spirit"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Sky"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Moss"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Cobalt"
+    }
+  ]
+}

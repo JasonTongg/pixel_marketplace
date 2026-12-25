@@ -1,0 +1,23 @@
+{
+  "name": "Grumpy Gizmo",
+  "description": "Boxy, teal and fully charged.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bot"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Mist"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Teal"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Cobalt"
+    }
+  ]
+}
