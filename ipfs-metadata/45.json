@@ -1,0 +1,23 @@
+{
+  "name": "Wild Servo",
+  "description": "Beeps twice for yes. The violet paint is original.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bot"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Night"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Violet"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Gold"
+    }
+  ]
+}

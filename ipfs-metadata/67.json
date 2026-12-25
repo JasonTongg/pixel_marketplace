@@ -1,0 +1,23 @@
+{
+  "name": "Shy Sprout",
+  "description": "Needs no water, only a little flame light.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bloom"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Sky"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Flame"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Rose"
+    }
+  ]
+}

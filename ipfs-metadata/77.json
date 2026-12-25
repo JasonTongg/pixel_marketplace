@@ -1,0 +1,23 @@
+{
+  "name": "Cosmic Unit",
+  "description": "A flame bot built from spare parts and good intentions.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bot"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Peach"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Flame"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Moss"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Grumpy Fern",
+  "description": "Picked from the rose corner of the pixel garden.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bloom"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Peach"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Rose"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Violet"
+    }
+  ]
+}

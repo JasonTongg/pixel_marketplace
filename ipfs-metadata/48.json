@@ -1,0 +1,23 @@
+{
+  "name": "Velvet Puff",
+  "description": "Scuttles sideways, glows faintly flame at night.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Peach"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Flame"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Teal"
+    }
+  ]
+}

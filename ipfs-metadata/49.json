@@ -1,0 +1,23 @@
+{
+  "name": "Midnight Droid",
+  "description": "A rose helper bot running firmware nobody remembers writing.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bot"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Mist"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Rose"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Teal"
+    }
+  ]
+}

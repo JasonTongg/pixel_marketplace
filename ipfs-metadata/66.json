@@ -1,0 +1,23 @@
+{
+  "name": "Fuzzy Phantom",
+  "description": "A teal wisp that only appears in low light.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Spirit"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Night"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Teal"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Violet"
+    }
+  ]
+}

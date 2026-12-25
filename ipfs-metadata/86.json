@@ -1,0 +1,23 @@
+{
+  "name": "Cosmic Glimmer",
+  "description": "A gold spirit that drifts through the marketplace after hours.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Spirit"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Sky"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Gold"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Cobalt"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Fuzzy Mite",
+  "description": "A moss little creature found between two pixels.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Stone"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Moss"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Flame"
+    }
+  ]
+}

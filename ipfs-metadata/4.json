@@ -1,0 +1,23 @@
+{
+  "name": "Quiet Mite",
+  "description": "Small, teal and suspicious of everything.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Stone"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Teal"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Rose"
+    }
+  ]
+}

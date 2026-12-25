@@ -1,0 +1,23 @@
+{
+  "name": "Sleepy Widget",
+  "description": "Beeps twice for yes. The rose paint is original.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bot"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Peach"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Rose"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Gold"
+    }
+  ]
+}

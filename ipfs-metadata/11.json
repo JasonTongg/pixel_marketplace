@@ -1,0 +1,23 @@
+{
+  "name": "Jolly Fern",
+  "description": "A potted cobalt flower that never wilts.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bloom"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Stone"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Cobalt"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Rose"
+    }
+  ]
+}

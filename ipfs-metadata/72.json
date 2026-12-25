@@ -1,0 +1,23 @@
+{
+  "name": "Quiet Blob",
+  "description": "Small, rose and suspicious of everything.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Butter"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Rose"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Flame"
+    }
+  ]
+}

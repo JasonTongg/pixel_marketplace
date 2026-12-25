@@ -1,0 +1,23 @@
+{
+  "name": "Brave Beetle",
+  "description": "Scuttles sideways, glows faintly cobalt at night.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Butter"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Cobalt"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Violet"
+    }
+  ]
+}

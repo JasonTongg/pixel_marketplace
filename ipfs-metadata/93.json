@@ -1,0 +1,23 @@
+{
+  "name": "Tiny Widget",
+  "description": "A rose bot built from spare parts and good intentions.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bot"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Stone"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Rose"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Flame"
+    }
+  ]
+}

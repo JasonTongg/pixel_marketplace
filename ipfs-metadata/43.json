@@ -1,0 +1,23 @@
+{
+  "name": "Electric Tulip",
+  "description": "Picked from the teal corner of the pixel garden.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bloom"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Stone"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Teal"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Cobalt"
+    }
+  ]
+}

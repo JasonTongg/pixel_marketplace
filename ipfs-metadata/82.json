@@ -1,0 +1,23 @@
+{
+  "name": "Jolly Ghost",
+  "description": "Haunts one pixel at a time, in cobalt.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Spirit"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Sky"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Cobalt"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Flame"
+    }
+  ]
+}

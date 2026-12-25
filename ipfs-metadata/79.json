@@ -1,0 +1,23 @@
+{
+  "name": "Cosmic Poppy",
+  "description": "Needs no water, only a little cobalt light.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bloom"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Night"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Cobalt"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Gold"
+    }
+  ]
+}

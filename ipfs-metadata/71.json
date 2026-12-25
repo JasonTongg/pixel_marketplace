@@ -1,0 +1,23 @@
+{
+  "name": "Lucky Sprout",
+  "description": "A gold bloom grown one pixel at a time.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Bloom"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Night"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Gold"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Moss"
+    }
+  ]
+}

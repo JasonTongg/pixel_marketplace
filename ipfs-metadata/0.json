@@ -1,0 +1,23 @@
+{
+  "name": "Lucky Moth",
+  "description": "Scuttles sideways, glows faintly moss at night.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Mist"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Moss"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Flame"
+    }
+  ]
+}

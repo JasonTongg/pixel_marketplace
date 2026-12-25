@@ -1,0 +1,23 @@
+{
+  "name": "Jolly Moth",
+  "description": "Scuttles sideways, glows faintly teal at night.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Critter"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Sky"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Teal"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Violet"
+    }
+  ]
+}

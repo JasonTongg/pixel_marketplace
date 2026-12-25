@@ -1,0 +1,23 @@
+{
+  "name": "Wild Haze",
+  "description": "Mostly harmless, slightly gold.",
+  "image": "",
+  "attributes": [
+    {
+      "trait_type": "Category",
+      "value": "Spirit"
+    },
+    {
+      "trait_type": "Background",
+      "value": "Butter"
+    },
+    {
+      "trait_type": "Body",
+      "value": "Gold"
+    },
+    {
+      "trait_type": "Accent",
+      "value": "Teal"
+    }
+  ]
+}
